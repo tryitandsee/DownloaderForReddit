@@ -6,6 +6,7 @@ import html
 import json
 import logging
 import re
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -14,10 +15,12 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import Enum
+from functools import cache
 from pathlib import Path
 from typing import Protocol
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
+import playwright
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page, sync_playwright
 
@@ -28,6 +31,29 @@ from . import const
 
 PROFILE_DIR = Path(get_data_directory()) / "browser_profile"
 REDDIT_BASE_URL = "https://www.reddit.com"
+
+
+@cache
+def _headless_user_agent() -> str:
+    """Reddit blocks the "HeadlessChrome" user agent with a "blocked by network security"
+    page. Build the headed one from the bundled Chromium version Playwright pins."""
+    browsers = json.loads(
+        (Path(playwright.__file__).parent / "driver/package/browsers.json").read_text()
+    )
+    version = next(
+        b["browserVersion"] for b in browsers["browsers"] if b["name"] == "chromium"
+    )
+    if sys.platform == "win32":
+        platform = "Windows NT 10.0; Win64; x64"
+    elif sys.platform == "darwin":
+        platform = "Macintosh; Intel Mac OS X 10_15_7"
+    else:
+        platform = "X11; Linux x86_64"
+    return (
+        f"Mozilla/5.0 ({platform}) AppleWebKit/537.36 (KHTML, like Gecko) "
+        f"Chrome/{version} Safari/537.36"
+    )
+
 
 # GraphQL operation fired when the dedicated account follows/unfollows a user by clicking
 # reddit's own follow button -- see PLAN_follow_status_sync.md.
@@ -785,14 +811,19 @@ class BrowserRedditSource:
         # failed start.
         if self._playwright is None:
             self._playwright = sync_playwright().start()
+        headless = injector.get_settings_manager().browser_headless
+        launch_kwargs: dict = {}
+        if headless:
+            launch_kwargs["user_agent"] = _headless_user_agent()
         self._context = self._playwright.chromium.launch_persistent_context(
             user_data_dir=str(PROFILE_DIR),
-            headless=False,
+            headless=headless,
             no_viewport=True,
+            **launch_kwargs,
         )
         # Closing the browser window closes the context -- null it out so the next call
         # relaunches instead of raising into an explicit download.
-        self._context.on("close", lambda _: setattr(self, "_context", None))
+        self._context.on("close", self._on_context_closed)
         self._context.on("response", self._handle_follow_state_response)
         self._context.on("response", self._handle_response)
         self._context.on("response", self._handle_profile_pagination_response)
@@ -813,6 +844,20 @@ class BrowserRedditSource:
         logger.info(
             "Browser context (re)launched", extra={"selected_tab_url": self._page.url}
         )
+
+    def relaunch_context(self) -> None:
+        """Closes and reopens the browser with the current settings. Blocks until done, and
+        first waits for any running scan to release the page -- call it off the GUI thread."""
+        with self._locked_page("relaunch_context", "browser"):
+            try:
+                self._run(self._relaunch_context_impl)
+            except Exception as e:
+                self._report_launch_failure(e)
+
+    def _relaunch_context_impl(self) -> None:
+        if self._context is not None:
+            self._context.close()
+        self._launch_context()
 
     def get_request_context(self) -> tuple[str | None, list[dict]]:
         """Lent to out-of-browser downloads (core/download/request_context.py). Deliberately
@@ -836,7 +881,15 @@ class BrowserRedditSource:
                 self._pump_stop.wait(const.PUMP_INTERVAL_MS / 1000)
 
     def _pump_once(self) -> bool:
-        if self._context is None or not self._context.pages:
+        if self._context is None:
+            return False
+        if not self._context.pages:
+            # The window was closed. The sync API delivers the context's "close" event only
+            # during a Playwright call, so make one -- else _context stays set on a dead browser.
+            try:
+                self._context.cookies()
+            except PlaywrightError:
+                pass
             return False
         try:
             self._context.pages[0].wait_for_timeout(const.PUMP_INTERVAL_MS)
@@ -878,6 +931,11 @@ class BrowserRedditSource:
                 extra={"selected_tab_url": self._page.url},
             )
         return self._page
+
+    def _on_context_closed(self, context) -> None:
+        # After a relaunch, the old context's late "close" event must not null the new one.
+        if self._context is context:
+            self._context = None
 
     def _scroll_and_collect(
         self, page: Page, since: datetime | None, expected_url: str | None = None

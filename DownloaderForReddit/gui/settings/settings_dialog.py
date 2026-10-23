@@ -5,6 +5,7 @@ from DownloaderForReddit.guiresources.settings.settings_dialog_auto import (
 )
 from DownloaderForReddit.utils import injector
 
+from .browser_settings_widget import BrowserSettingsWidget
 from .core_settings_widget import CoreSettingsWidget
 from .database_settings_widget import DatabaseSettingsWidget
 from .default_filter_settings_widget import DefaultFilterSettingsWidget
@@ -31,6 +32,7 @@ class SettingsDialog(QDialog, Ui_SettingsDialog):
 
         self.settings_map = {
             "Core": CoreSettingsWidget(),
+            "Browser": BrowserSettingsWidget(),
             "Download Defaults": DownloadSettingsWidget(
                 main_window=self.parent, **kwargs
             ),

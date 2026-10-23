@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from threading import Event, Timer
 
 import pytest
+from playwright.sync_api import Error as PlaywrightError
 
 from DownloaderForReddit.core import const
 from DownloaderForReddit.core.reddit_source import (
@@ -417,3 +418,41 @@ def test_request_context_during_startup_waits_for_the_browser():
         "agent",
         [{"name": "session", "value": "x"}],
     )
+
+
+class ClosedBrowserContext:
+    """A context whose window was closed. Like Playwright's sync API, it delivers its "close"
+    event only during the next call made on it."""
+
+    pages = ()
+
+    def __init__(self, on_close):
+        self._on_close = on_close
+
+    def cookies(self):
+        self._on_close(self)
+        raise PlaywrightError("Target page, context or browser has been closed")
+
+
+class OpenPage:
+    def is_closed(self):
+        return False
+
+
+def test_pump_notices_a_closed_window_so_the_next_scan_relaunches_the_browser():
+    source = BrowserRedditSource()
+    old_context = ClosedBrowserContext(source._on_context_closed)
+    new_context, new_page = object(), OpenPage()
+    source._context = old_context
+
+    def fake_launch():
+        source._context, source._page = new_context, new_page
+
+    source._launch_context = fake_launch
+
+    source._pump_once()
+
+    assert source._get_page() is new_page
+    # The old context's late close event must not null the new context.
+    source._on_context_closed(old_context)
+    assert source._context is new_context

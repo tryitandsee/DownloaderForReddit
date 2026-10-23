@@ -637,6 +637,10 @@ class SettingsManager:
         )
         # endregion
 
+        # region Browser
+        self.browser_headless = self.get("browser", "browser_headless", False)
+        # endregion
+
     def load_config_file(self):
         try:
             with open(self.config_file_path, encoding="utf-8") as file:
