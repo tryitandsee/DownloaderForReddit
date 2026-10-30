@@ -28,6 +28,7 @@ from urllib.parse import parse_qs, urlparse
 
 from ..core import const
 from ..core.errors import Error
+from ..core.reddit_source import StopRequestedError
 from ..messaging.message import Message
 from ..utils import injector
 from .base_extractor import BaseExtractor
@@ -71,6 +72,15 @@ class RedditUploadsExtractor(BaseExtractor):
                 # SubmissionData, which never has this field at all. Fall back to fetching it via
                 # the browser instead.
                 self.extract_album_from_browser()
+        except StopRequestedError:
+            # Expected on Stop/Terminate: leave the post flagged as failed so it is retried,
+            # but it is neither an error nor worth a user-facing message.
+            self.failed_extraction = True
+            self.extraction_error = Error.FAILED_TO_EXTRACT
+            self.logger.info(
+                "Gallery extraction cancelled: stop requested",
+                extra={"extractor_data": self.get_log_data()},
+            )
         except:
             self.handle_failed_extract(
                 error=Error.FAILED_TO_EXTRACT,
