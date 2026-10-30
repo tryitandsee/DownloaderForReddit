@@ -31,6 +31,7 @@ from . import const
 
 PROFILE_DIR = Path(get_data_directory()) / "browser_profile"
 REDDIT_BASE_URL = "https://www.reddit.com"
+IGNORED_429_HOSTS = frozenset({"matrix.redditspace.com"})
 
 
 @cache
@@ -537,14 +538,17 @@ class BrowserRedditSource:
         whatever triggered it -- gallery metadata fetches and ambient-triggered extraction never
         go through DownloadRunner's per-object loop. Only the transition matters; later 429s are
         redundant until clear_rate_limit() runs."""
-        if response.status == 429 and not self._rate_limited.is_set():
-            self._rate_limited.set()
-            logger.warning(
-                "Reddit rate limit (429) reached, pausing downloads",
-                extra={"url": response.url},
-            )
-            if self._on_rate_limited is not None:
-                self._on_rate_limited(response.url)
+        if response.status != 429 or self._rate_limited.is_set():
+            return
+        if urlsplit(response.url).hostname in IGNORED_429_HOSTS:
+            return
+        self._rate_limited.set()
+        logger.warning(
+            "Reddit rate limit (429) reached, pausing downloads",
+            extra={"url": response.url},
+        )
+        if self._on_rate_limited is not None:
+            self._on_rate_limited(response.url)
 
     def _handle_posts_found(self, source: dict, raw_posts: list[dict]) -> None:
         """Invoked via the __dfrPostsFound binding. expose_binding, not expose_function, for the
