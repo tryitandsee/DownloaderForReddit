@@ -1,9 +1,16 @@
+import logging
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from threading import Event
 
+import pytest
+
 from DownloaderForReddit.core import download_runner as download_runner_module
 from DownloaderForReddit.core.download_runner import DownloadRunner
+from DownloaderForReddit.core.reddit_source import ValidationError, ValidationResult
+from DownloaderForReddit.database.database_handler import DatabaseHandler
+from DownloaderForReddit.database.model_enums import UserDownloadState
+from DownloaderForReddit.database.models import Subreddit, User
 from DownloaderForReddit.messaging.message import Message
 
 
@@ -364,3 +371,46 @@ def test_prepare_single_submission_skips_navigation_for_already_downloaded_post(
     assert len(found) == 1
     assert found[0].is_new is False
     assert found[0].reddit_id == "abc123"
+
+
+@pytest.mark.parametrize(
+    "error", [ValidationError.NOT_FOUND, ValidationError.FORBIDDEN]
+)
+@pytest.mark.parametrize("model", [User, Subreddit])
+def test_validate_object_marks_missing_or_forbidden_object_invalid_and_keeps_row(
+    monkeypatch, error, model
+):
+    warnings = []
+    monkeypatch.setattr(Message, "send_warning", warnings.append)
+    db = DatabaseHandler(in_memory=True)
+    runner = make_runner()
+    runner.logger = logging.getLogger("test")
+    with db.get_scoped_update_session() as session:
+        session.add(model(name="gone"))
+        session.commit()
+        row = session.query(model).filter_by(name="gone").one()
+        assert row.download_state == UserDownloadState.ACTIVE
+
+        result = ValidationResult(valid=False, error=error, reason="why")
+        assert runner.validate_object(result, row) is False
+
+        session.expire_all()
+        row = session.query(model).filter_by(name="gone").one()
+        assert row.download_state == UserDownloadState.INVALID
+        assert row.date_last_download_utc is not None
+    assert len(warnings) == 1
+    assert "gone" in warnings[0]
+    assert "why" in warnings[0]
+
+
+def test_validate_object_valid_result_changes_nothing(monkeypatch):
+    monkeypatch.setattr(Message, "send_debug", lambda message: None)
+    db = DatabaseHandler(in_memory=True)
+    runner = make_runner()
+    with db.get_scoped_update_session() as session:
+        session.add(User(name="fine"))
+        session.commit()
+        row = session.query(User).filter_by(name="fine").one()
+        assert runner.validate_object(ValidationResult(valid=True), row) is True
+        assert row.download_state == UserDownloadState.ACTIVE
+        assert row.date_last_download_utc is None

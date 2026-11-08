@@ -39,10 +39,6 @@ class NotificationSettingsWidget(AbstractSettingsWidget, Ui_NotificationSettings
         self.auto_display_failed_downloads_checkbox.setChecked(
             self.settings.auto_display_failed_downloads
         )
-        # [mine] feat(settings): add toggle to skip invalid reddit object dialog after download
-        self.show_invalid_reddit_object_dialog_checkbox.setChecked(
-            self.settings.show_invalid_reddit_object_dialog
-        )
         self.remove_reddit_object_warning_checkbox.setChecked(
             self.settings.remove_reddit_object_warning
         )
@@ -74,10 +70,6 @@ class NotificationSettingsWidget(AbstractSettingsWidget, Ui_NotificationSettings
         )
         self.settings.auto_display_failed_downloads = (
             self.auto_display_failed_downloads_checkbox.isChecked()
-        )
-        # [mine] feat(settings): add toggle to skip invalid reddit object dialog after download
-        self.settings.show_invalid_reddit_object_dialog = (
-            self.show_invalid_reddit_object_dialog_checkbox.isChecked()
         )
         self.settings.remove_reddit_object_warning = (
             self.remove_reddit_object_warning_checkbox.isChecked()

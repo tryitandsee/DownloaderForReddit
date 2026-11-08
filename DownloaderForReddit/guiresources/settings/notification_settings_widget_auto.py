@@ -40,13 +40,6 @@ class Ui_NotificationSettingsWidget:
             "auto_display_failed_downloads_checkbox"
         )
         self.verticalLayout_2.addWidget(self.auto_display_failed_downloads_checkbox)
-        self.show_invalid_reddit_object_dialog_checkbox = QtWidgets.QCheckBox(
-            parent=NotificationSettingsWidget
-        )
-        self.show_invalid_reddit_object_dialog_checkbox.setObjectName(
-            "show_invalid_reddit_object_dialog_checkbox"
-        )
-        self.verticalLayout_2.addWidget(self.show_invalid_reddit_object_dialog_checkbox)
         self.notification_dialog_group_box = QtWidgets.QGroupBox(
             parent=NotificationSettingsWidget
         )
@@ -161,12 +154,6 @@ class Ui_NotificationSettingsWidget:
             _translate(
                 "NotificationSettingsWidget",
                 "Show failed downloads dialog after download",
-            )
-        )
-        self.show_invalid_reddit_object_dialog_checkbox.setText(
-            _translate(
-                "NotificationSettingsWidget",
-                "Show invalid reddit object dialog after download",
             )
         )
         self.notification_dialog_group_box.setTitle(

@@ -481,6 +481,11 @@ class RedditObject(BaseModel):
         if commit:
             self.get_session().commit()
 
+    def set_download_state(self, state, commit=True):
+        self.download_state = state
+        if commit:
+            self.get_session().commit()
+
     def get_stats(self):
         session = self.get_session()
         return {

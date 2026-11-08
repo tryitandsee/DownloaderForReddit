@@ -73,7 +73,6 @@ from ..gui.database_views.database_statistics_dialog import DatabaseStatisticsDi
 from ..gui.existing_reddit_object_add_dialog import ExistingRedditObjectAddDialog
 from ..gui.export_wizard import ExportWizard
 from ..gui.ffmpeg_info_dialog import FfmpegInfoDialog
-from ..gui.invalid_reddit_object_dialog import InvalidObject, InvalidRedditObjectDialog
 from ..gui.settings.settings_dialog import SettingsDialog
 from ..gui.tryitandsee_mine_download_status_dialog import (
     DownloadStatusDialog,  # [mine] feat(gui): download status window
@@ -161,7 +160,6 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
         self.progress_limit = 0
         self.progress = 0
         self.running = False
-        self.invalid_list = []
         self.db_handler = injector.get_database_handler()
         # Tracks, per tracked username, the current run of consecutive already-known posts seen
         # in DOM order while ambient-browsing their profile -- see _match_and_queue_ambient_posts.
@@ -459,12 +457,6 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
         self.stop_download_signal.connect(self.download_runner.stop_download)
         self.soft_stop_button_text = self.soft_stop_download_button.text()
         self.download_runner.object_progress.connect(self.update_object_progress)
-        self.download_runner.remove_invalid_object.connect(
-            self.remove_invalid_reddit_object
-        )
-        self.download_runner.remove_forbidden_object.connect(
-            self.remove_forbidden_reddit_object
-        )
         self.download_runner.pool_idle.connect(self.finished_download_gui_shift)
         self.shift_download_buttons()
 
@@ -1462,71 +1454,6 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
             )
             message_dialogs.no_reddit_object_selected(self, list_model.list_type)
 
-    def remove_invalid_reddit_object(self, reddit_object_id):
-        """
-        Handles removing the supplied reddit object if the downloader finds that the reddit object is not valid.  This
-        method also renames the download folder.
-        :param reddit_object_id: The id of the reddit object (User or Subreddit) that is invalid and is to be removed.
-        :type reddit_object_id: int
-        """
-        with self.db_handler.get_scoped_update_session() as session:
-            reddit_object = session.query(RedditObject).get(reddit_object_id)
-            if reddit_object is None:
-                return
-            self.invalid_list.append(
-                InvalidObject(reddit_object.name, reddit_object.id, "deleted")
-            )
-
-    def remove_forbidden_reddit_object(self, reddit_object_id):
-        """
-        Handles removing the supplied reddit object if access to the object is forbidden (ie: a private subreddit).
-        This method will not rename the download folder.
-        :param reddit_object_id: The id of the reddit object to which access if forbidden.
-        :type reddit_object_id: int
-        """
-        with self.db_handler.get_scoped_update_session() as session:
-            reddit_object = session.query(RedditObject).get(reddit_object_id)
-            if reddit_object is None:
-                return
-            self.invalid_list.append(
-                InvalidObject(reddit_object.name, reddit_object.id, "suspended/banned")
-            )
-
-    def remove_problem_reddit_object(self, reddit_object_id, rename, reason):
-        """
-        Handles the actual removal of the supplied reddit object from the list that it is found in.
-        :param reddit_object_id: The id of the reddit object that is to be removed.
-        :param rename: True if the objects download folder is to be renamed.
-        :param reason: The reason that the object is being removed.  Used for logging purposes.
-        :type reddit_object_id: int
-        :type rename: bool
-        :type reason: str
-        """
-        with self.db_handler.get_scoped_update_session() as session:
-            reddit_object = session.query(RedditObject).get(reddit_object_id)
-            if reddit_object is None:
-                return
-            session.query(ListAssociation).filter(
-                ListAssociation.reddit_object_id == reddit_object_id
-            ).delete()
-            rename_message = "Not Attempted"
-            if rename:
-                path = general_utils.get_reddit_object_download_folder(reddit_object)
-                if not general_utils.rename_invalid_directory(path):
-                    rename_message = "Failed"
-                    message_dialogs.failed_to_rename_error(self, reddit_object.name)
-                else:
-                    rename_message = "Success"
-            self.logger.info(
-                "Invalid reddit object removed",
-                extra={
-                    "object_name": reddit_object.name,
-                    "folder_rename": rename_message,
-                    "removal_reason": reason,
-                },
-            )
-        self.refresh_list_models()
-
     def delete_reddit_objects(self, reddit_objects, delete_files):
         if len(reddit_objects) == 1:
             count_text = (
@@ -2001,7 +1928,6 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
         # list models are sorted to refresh the display list and
         self.user_list_model.refresh_session()
         self.subreddit_list_model.refresh_session()
-        self.check_invalid()
         self.system_tray_icon.setToolTip("Downloader For Reddit")
 
     def update_object_progress(self, current, total):
@@ -2014,23 +1940,6 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
         self.download_button.setVisible(not self.running)
         self.soft_stop_download_button.setVisible(self.running)
         self.terminate_download_button.setVisible(self.running)
-
-    def check_invalid(self):
-        # [mine] feat(settings): add toggle to skip invalid reddit object dialog after download
-        if not self.settings_manager.show_invalid_reddit_object_dialog:
-            return
-        if len(self.invalid_list) > 0:
-            dialog = InvalidRedditObjectDialog(self.invalid_list)
-            dialog.exec()
-            for ro in dialog.invalid_ros:
-                if ro.remove:
-                    if ro.status == "deleted":
-                        rename = (
-                            self.settings_manager.rename_invalidated_download_folders
-                        )
-                    else:
-                        rename = False
-                    self.remove_problem_reddit_object(ro.id, rename, ro.status)
 
     def setup_run_timer(self):
         """

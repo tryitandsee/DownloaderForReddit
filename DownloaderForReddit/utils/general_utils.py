@@ -9,22 +9,6 @@ from .token_parser import TokenParser
 logger = logging.getLogger(__name__)
 
 
-def rename_invalid_directory(path):
-    """
-    Renames the supplied invalidated path with the format that is specified in the settings manager.
-    :param path: The path that is to be
-    :return:
-    """
-    try:
-        if os.path.isdir(path):
-            formatting = injector.get_settings_manager().invalid_rename_format
-            new_path = reformat_invalid_name(path, formatting)
-            os.rename(path, new_path)
-            return True
-    except PermissionError:
-        return False
-
-
 def reformat_invalid_name(path, formatting):
     path = path[:-1] if path.endswith((os.sep, "/")) else path
     dir_path, dir_name = os.path.split(path)

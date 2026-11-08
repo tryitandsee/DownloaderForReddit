@@ -34,7 +34,12 @@ from ..version import __version__
 from . import const
 from .content_runner import ContentRunner
 from .errors import PERMANENT_ERRORS
-from .reddit_source import RateLimitedError, StopRequestedError, ValidationError
+from .reddit_source import (
+    REDDIT_BASE_URL,
+    RateLimitedError,
+    StopRequestedError,
+    ValidationError,
+)
 from .runner import verify_run
 from .submission_filter import SubmissionFilter
 
@@ -62,8 +67,6 @@ class DownloadRunner(QObject):
     their own runner/threads/executors.
     """
 
-    remove_invalid_object = pyqtSignal(int)
-    remove_forbidden_object = pyqtSignal(int)
     download_session_signal = pyqtSignal(
         int
     )  # emits the id of a DownloadSession that just finished
@@ -250,11 +253,7 @@ class DownloadRunner(QObject):
             )
             return True
         if result.error in (ValidationError.NOT_FOUND, ValidationError.FORBIDDEN):
-            reddit_object.set_date_last_download_utc()
-        if result.error == ValidationError.NOT_FOUND:
-            self.handle_invalid_reddit_object(reddit_object, result.reason)
-        elif result.error == ValidationError.FORBIDDEN:
-            self.handle_forbidden_reddit_object(reddit_object, result.reason)
+            self.handle_invalid_reddit_object(reddit_object, result)
         elif result.error == ValidationError.RATE_LIMITED:
             self.handle_too_many_requests_error(reddit_object)
         elif result.error == ValidationError.CONNECTION_ERROR:
@@ -263,35 +262,26 @@ class DownloadRunner(QObject):
             self.handle_unknown_error(reddit_object)
         return False
 
-    def handle_invalid_reddit_object(self, reddit_object, reason=None):
+    def handle_invalid_reddit_object(self, reddit_object, result):
+        """
+        Marks a deleted, banned or private object INVALID and keeps its row. INVALID objects are
+        skipped by downloads and never moved back automatically.
+        """
+        reddit_object.set_date_last_download_utc()
+        reddit_object.set_download_state(UserDownloadState.INVALID)
         self.logger.warning(
             "Invalid reddit object detected",
             extra={
                 "object_type": reddit_object.object_type,
                 "reddit_object": reddit_object.name,
-                "reason": reason,
+                "error": result.error.name,
+                "reason": result.reason,
             },
         )
         message = f"Invalid {reddit_object.object_type.lower()}: {reddit_object.name}"
-        if reason:
-            message += f" — {reason}"
+        if result.reason:
+            message += f" — {result.reason}"
         Message.send_warning(message)
-        self.remove_invalid_object.emit(reddit_object.id)
-
-    def handle_forbidden_reddit_object(self, reddit_object, reason=None):
-        self.logger.warning(
-            "Forbidden reddit object detected",
-            extra={
-                "object_type": reddit_object.object_type,
-                "reddit_object": reddit_object.name,
-                "reason": reason,
-            },
-        )
-        message = f"Forbidden {reddit_object.object_type.lower()}: {reddit_object.name}"
-        if reason:
-            message += f" — {reason}"
-        Message.send_warning(message)
-        self.remove_forbidden_object.emit(reddit_object.id)
 
     def handle_failed_connection(self):
         if self.failed_connection_attempts >= 3:
@@ -781,11 +771,20 @@ class DownloadRunner(QObject):
         """
         with self.db.get_scoped_session() as session:
             row = (
-                session.query(RedditObject.object_type, RedditObject.download_state)
+                session.query(
+                    RedditObject.object_type,
+                    RedditObject.name,
+                    RedditObject.download_state,
+                )
                 .filter(RedditObject.id == reddit_object_id)
                 .first()
             )
-            if row is None or row.download_state == UserDownloadState.DISABLED:
+            if row is None:
+                return
+            if row.download_state == UserDownloadState.DISABLED:
+                # Never downloads, so an explicit download just shows the page.
+                kind = "user" if row.object_type == "USER" else "r"
+                self.reddit_source.open_url(f"{REDDIT_BASE_URL}/{kind}/{row.name}/")
                 return
             if row.object_type == "USER":
                 self.get_user_submissions(

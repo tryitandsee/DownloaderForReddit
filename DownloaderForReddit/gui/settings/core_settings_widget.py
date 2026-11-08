@@ -43,6 +43,7 @@ class CoreSettingsWidget(AbstractSettingsWidget, Ui_CoreSettingsWidget):
         self.match_date_modified_checkbox.setChecked(
             self.settings.match_file_modified_to_post_date
         )
+        # TODO: dead settings. See settings_manager.py (rename_invalidated_download_folders).
         self.rename_invalid_download_folders_checkbox.setChecked(
             self.settings.rename_invalidated_download_folders
         )

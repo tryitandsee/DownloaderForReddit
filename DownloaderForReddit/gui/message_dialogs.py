@@ -194,14 +194,6 @@ def invalid_file_path(parent):
     return reply == Message.StandardButton.Ok
 
 
-def failed_to_rename_error(parent, object_name):
-    text = f"{object_name} was removed from the download list, but the folder was not able to be renamed"
-    reply = Message.information(
-        parent, "Rename Failure", text, Message.StandardButton.Ok
-    )
-    return reply == Message.StandardButton.Ok
-
-
 def ffmpeg_warning(parent):
     text = (
         "Ffmpeg not detected.  Videos hosted by reddit will be downloaded as two separate files (video and "

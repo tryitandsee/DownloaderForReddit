@@ -41,6 +41,9 @@ class SettingsManager:
         self.match_file_modified_to_post_date = self.get(
             "core", "match_file_modified_to_post_date", True
         )
+        # TODO: dead settings. Nothing renames download folders for invalid objects since they
+        # stopped being removed (INVALID keeps the row). Remove both, the core settings widget
+        # controls (core_settings_widget.py, its .ui and _auto.py), and general_utils.reformat_invalid_name.
         self.rename_invalidated_download_folders = self.get(
             "core", "rename_invalidated_download_folders", True
         )
@@ -257,10 +260,6 @@ class SettingsManager:
         self.ignore_update = self.get("notification_defaults", "ignore_update", None)
         self.auto_display_failed_downloads = self.get(
             "notification_defaults", "auto_display_failed_downloads", True
-        )
-        # [mine] feat(settings): add toggle to skip invalid reddit object dialog after download
-        self.show_invalid_reddit_object_dialog = self.get(
-            "notification_defaults", "show_invalid_reddit_object_dialog", True
         )
         self.display_ffmpeg_warning = self.get(
             "notification_defaults", "display_ffmpeg_warning", True
