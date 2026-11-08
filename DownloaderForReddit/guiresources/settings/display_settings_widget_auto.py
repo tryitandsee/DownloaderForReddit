@@ -72,20 +72,26 @@ class Ui_DispalySettingsWidget:
         self.horizontalLayout_2 = QtWidgets.QHBoxLayout()
         self.horizontalLayout_2.setSpacing(20)
         self.horizontalLayout_2.setObjectName("horizontalLayout_2")
-        self.colorize_new_checkbox = QtWidgets.QCheckBox(parent=DispalySettingsWidget)
-        self.colorize_new_checkbox.setText("")
-        self.colorize_new_checkbox.setObjectName("colorize_new_checkbox")
-        self.horizontalLayout_2.addWidget(self.colorize_new_checkbox)
-        self.choose_new_color_button = QtWidgets.QPushButton(
+        self.colorize_manual_only_checkbox = QtWidgets.QCheckBox(
             parent=DispalySettingsWidget
         )
-        self.choose_new_color_button.setMinimumSize(QtCore.QSize(140, 0))
-        self.choose_new_color_button.setMaximumSize(QtCore.QSize(16777215, 26))
-        self.choose_new_color_button.setObjectName("choose_new_color_button")
-        self.horizontalLayout_2.addWidget(self.choose_new_color_button)
-        self.new_ro_color_label = QtWidgets.QLabel(parent=DispalySettingsWidget)
-        self.new_ro_color_label.setObjectName("new_ro_color_label")
-        self.horizontalLayout_2.addWidget(self.new_ro_color_label)
+        self.colorize_manual_only_checkbox.setText("")
+        self.colorize_manual_only_checkbox.setObjectName(
+            "colorize_manual_only_checkbox"
+        )
+        self.horizontalLayout_2.addWidget(self.colorize_manual_only_checkbox)
+        self.choose_manual_only_color_button = QtWidgets.QPushButton(
+            parent=DispalySettingsWidget
+        )
+        self.choose_manual_only_color_button.setMinimumSize(QtCore.QSize(140, 0))
+        self.choose_manual_only_color_button.setMaximumSize(QtCore.QSize(16777215, 26))
+        self.choose_manual_only_color_button.setObjectName(
+            "choose_manual_only_color_button"
+        )
+        self.horizontalLayout_2.addWidget(self.choose_manual_only_color_button)
+        self.manual_only_ro_color_label = QtWidgets.QLabel(parent=DispalySettingsWidget)
+        self.manual_only_ro_color_label.setObjectName("manual_only_ro_color_label")
+        self.horizontalLayout_2.addWidget(self.manual_only_ro_color_label)
         spacerItem1 = QtWidgets.QSpacerItem(
             40,
             20,
@@ -99,22 +105,22 @@ class Ui_DispalySettingsWidget:
         self.horizontalLayout_3 = QtWidgets.QHBoxLayout()
         self.horizontalLayout_3.setSpacing(20)
         self.horizontalLayout_3.setObjectName("horizontalLayout_3")
-        self.colorize_disabled_checkbox = QtWidgets.QCheckBox(
+        self.colorize_invalid_checkbox = QtWidgets.QCheckBox(
             parent=DispalySettingsWidget
         )
-        self.colorize_disabled_checkbox.setText("")
-        self.colorize_disabled_checkbox.setObjectName("colorize_disabled_checkbox")
-        self.horizontalLayout_3.addWidget(self.colorize_disabled_checkbox)
-        self.choose_disabled_color_button = QtWidgets.QPushButton(
+        self.colorize_invalid_checkbox.setText("")
+        self.colorize_invalid_checkbox.setObjectName("colorize_invalid_checkbox")
+        self.horizontalLayout_3.addWidget(self.colorize_invalid_checkbox)
+        self.choose_invalid_color_button = QtWidgets.QPushButton(
             parent=DispalySettingsWidget
         )
-        self.choose_disabled_color_button.setMinimumSize(QtCore.QSize(140, 0))
-        self.choose_disabled_color_button.setMaximumSize(QtCore.QSize(16777215, 26))
-        self.choose_disabled_color_button.setObjectName("choose_disabled_color_button")
-        self.horizontalLayout_3.addWidget(self.choose_disabled_color_button)
-        self.disabled_ro_color_label = QtWidgets.QLabel(parent=DispalySettingsWidget)
-        self.disabled_ro_color_label.setObjectName("disabled_ro_color_label")
-        self.horizontalLayout_3.addWidget(self.disabled_ro_color_label)
+        self.choose_invalid_color_button.setMinimumSize(QtCore.QSize(140, 0))
+        self.choose_invalid_color_button.setMaximumSize(QtCore.QSize(16777215, 26))
+        self.choose_invalid_color_button.setObjectName("choose_invalid_color_button")
+        self.horizontalLayout_3.addWidget(self.choose_invalid_color_button)
+        self.invalid_ro_color_label = QtWidgets.QLabel(parent=DispalySettingsWidget)
+        self.invalid_ro_color_label.setObjectName("invalid_ro_color_label")
+        self.horizontalLayout_3.addWidget(self.invalid_ro_color_label)
         spacerItem2 = QtWidgets.QSpacerItem(
             40,
             20,
@@ -133,22 +139,22 @@ class Ui_DispalySettingsWidget:
         self.horizontalLayout_4 = QtWidgets.QHBoxLayout()
         self.horizontalLayout_4.setSpacing(20)
         self.horizontalLayout_4.setObjectName("horizontalLayout_4")
-        self.colorize_inactive_checkbox = QtWidgets.QCheckBox(
+        self.colorize_disabled_checkbox = QtWidgets.QCheckBox(
             parent=DispalySettingsWidget
         )
-        self.colorize_inactive_checkbox.setText("")
-        self.colorize_inactive_checkbox.setObjectName("colorize_inactive_checkbox")
-        self.horizontalLayout_4.addWidget(self.colorize_inactive_checkbox)
-        self.choose_inactive_color_button = QtWidgets.QPushButton(
+        self.colorize_disabled_checkbox.setText("")
+        self.colorize_disabled_checkbox.setObjectName("colorize_disabled_checkbox")
+        self.horizontalLayout_4.addWidget(self.colorize_disabled_checkbox)
+        self.choose_disabled_color_button = QtWidgets.QPushButton(
             parent=DispalySettingsWidget
         )
-        self.choose_inactive_color_button.setMinimumSize(QtCore.QSize(140, 0))
-        self.choose_inactive_color_button.setMaximumSize(QtCore.QSize(16777215, 26))
-        self.choose_inactive_color_button.setObjectName("choose_inactive_color_button")
-        self.horizontalLayout_4.addWidget(self.choose_inactive_color_button)
-        self.inactive_ro_color_label = QtWidgets.QLabel(parent=DispalySettingsWidget)
-        self.inactive_ro_color_label.setObjectName("inactive_ro_color_label")
-        self.horizontalLayout_4.addWidget(self.inactive_ro_color_label)
+        self.choose_disabled_color_button.setMinimumSize(QtCore.QSize(140, 0))
+        self.choose_disabled_color_button.setMaximumSize(QtCore.QSize(16777215, 26))
+        self.choose_disabled_color_button.setObjectName("choose_disabled_color_button")
+        self.horizontalLayout_4.addWidget(self.choose_disabled_color_button)
+        self.disabled_ro_color_label = QtWidgets.QLabel(parent=DispalySettingsWidget)
+        self.disabled_ro_color_label.setObjectName("disabled_ro_color_label")
+        self.horizontalLayout_4.addWidget(self.disabled_ro_color_label)
         spacerItem3 = QtWidgets.QSpacerItem(
             40,
             20,
@@ -260,31 +266,33 @@ class Ui_DispalySettingsWidget:
             _translate("DispalySettingsWidget", "Scoll to last added:")
         )
         self.label_4.setText(
-            _translate("DispalySettingsWidget", "Colorize new users/subreddits:")
+            _translate(
+                "DispalySettingsWidget", "Colorize manual only users/subreddits:"
+            )
         )
         self.label_5.setText(
-            _translate("DispalySettingsWidget", "Colorize disabled users/subreddits:")
+            _translate("DispalySettingsWidget", "Colorize invalid users/subreddits:")
         )
-        self.choose_new_color_button.setText(
+        self.choose_manual_only_color_button.setText(
             _translate("DispalySettingsWidget", "Choose Color")
         )
-        self.new_ro_color_label.setText(
-            _translate("DispalySettingsWidget", "new user/subreddit color")
+        self.manual_only_ro_color_label.setText(
+            _translate("DispalySettingsWidget", "Manual Only")
+        )
+        self.choose_invalid_color_button.setText(
+            _translate("DispalySettingsWidget", "Choose Color")
+        )
+        self.invalid_ro_color_label.setText(
+            _translate("DispalySettingsWidget", "Invalid")
+        )
+        self.label_6.setText(
+            _translate("DispalySettingsWidget", "Colorize disabled users/subreddits:")
         )
         self.choose_disabled_color_button.setText(
             _translate("DispalySettingsWidget", "Choose Color")
         )
         self.disabled_ro_color_label.setText(
-            _translate("DispalySettingsWidget", "disabled user/subreddit color")
-        )
-        self.label_6.setText(
-            _translate("DispalySettingsWidget", "Colorize inactive users/subreddits:")
-        )
-        self.choose_inactive_color_button.setText(
-            _translate("DispalySettingsWidget", "Choose Color")
-        )
-        self.inactive_ro_color_label.setText(
-            _translate("DispalySettingsWidget", "inactive user/subreddit color")
+            _translate("DispalySettingsWidget", "Disabled")
         )
         self.label_8.setText(_translate("DispalySettingsWidget", "Date Time Format:"))
         self.datetime_format_line_edit.setToolTip(

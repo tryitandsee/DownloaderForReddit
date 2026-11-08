@@ -525,20 +525,21 @@ class RedditObjectListModel(QAbstractTableModel):
                         return followed_icon()
                     return None
                 if role == Qt.ItemDataRole.ForegroundRole:
-                    if (
-                        self.reddit_objects[row].download_state
-                        == UserDownloadState.DISABLED
-                        and self.settings_manager.colorize_disabled_reddit_objects
+                    state = self.reddit_objects[row].download_state
+                    settings = self.settings_manager
+                    if state == UserDownloadState.INVALID:
+                        if settings.colorize_invalid_reddit_objects:
+                            r, g, b = settings.invalid_reddit_object_display_color
+                            return QColor(r, g, b, 255)
+                    elif state == UserDownloadState.DISABLED:
+                        if settings.colorize_disabled_reddit_objects:
+                            r, g, b = settings.disabled_reddit_object_display_color
+                            return QColor(r, g, b, 255)
+                    elif (
+                        state == UserDownloadState.MANUAL_ONLY
+                        and settings.colorize_manual_only_reddit_objects
                     ):
-                        r, g, b = (
-                            self.settings_manager.disabled_reddit_object_display_color
-                        )
-                        return QColor(r, g, b, 255)
-                    if (
-                        self.reddit_objects[row].new
-                        and self.settings_manager.colorize_new_reddit_objects
-                    ):
-                        r, g, b = self.settings_manager.new_reddit_object_display_color
+                        r, g, b = settings.manual_only_reddit_object_display_color
                         return QColor(r, g, b, 255)
                     return None
                 if role == Qt.ItemDataRole.ToolTipRole:

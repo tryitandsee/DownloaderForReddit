@@ -773,13 +773,17 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
         # ids captured now, not inside the lambdas -- see follow_toggle below for why
         selected_ro_ids = [x.id for x in ros]
         state_menu = menu.addMenu("Set State")
+        # Checked only when every selected object shares one state.
+        selected_states = {x.download_state for x in ros}
         for state in UserDownloadState:
-            state_menu.addAction(
+            action = state_menu.addAction(
                 state.display_name,
                 lambda _checked=False, s=state: self.set_download_state(
                     selected_ro_ids, s
                 ),
             )
+            action.setCheckable(True)
+            action.setChecked(selected_states == {state})
 
         menu.addAction(
             "Force Last Checked",

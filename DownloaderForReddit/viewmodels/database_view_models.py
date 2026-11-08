@@ -149,14 +149,20 @@ class RedditObjectModel(QAbstractListModel, CustomItemModel):
             return None
         if role == Qt.ItemDataRole.ForegroundRole:
             ro = self.items[index.row()]
-            if (
-                ro.download_state == UserDownloadState.DISABLED
-                and self.settings_manager.colorize_disabled_reddit_objects
+            settings = self.settings_manager
+            if ro.download_state == UserDownloadState.INVALID:
+                if settings.colorize_invalid_reddit_objects:
+                    r, g, b = settings.invalid_reddit_object_display_color
+                    return QColor(r, g, b, 255)
+            elif ro.download_state == UserDownloadState.DISABLED:
+                if settings.colorize_disabled_reddit_objects:
+                    r, g, b = settings.disabled_reddit_object_display_color
+                    return QColor(r, g, b, 255)
+            elif (
+                ro.download_state == UserDownloadState.MANUAL_ONLY
+                and settings.colorize_manual_only_reddit_objects
             ):
-                r, g, b = self.settings_manager.disabled_reddit_object_display_color
-                return QColor(r, g, b, 255)
-            if ro.new and self.settings_manager.colorize_new_reddit_objects:
-                r, g, b = self.settings_manager.new_reddit_object_display_color
+                r, g, b = settings.manual_only_reddit_object_display_color
                 return QColor(r, g, b, 255)
             return None
         return None

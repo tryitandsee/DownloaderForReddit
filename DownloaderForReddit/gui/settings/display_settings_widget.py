@@ -115,9 +115,11 @@ class DisplaySettingsWidget(AbstractSettingsWidget, Ui_DispalySettingsWidget):
             )
         )
 
-        self.choose_new_color_button.clicked.connect(self.choose_new_color)
+        self.choose_manual_only_color_button.clicked.connect(
+            self.choose_manual_only_color
+        )
+        self.choose_invalid_color_button.clicked.connect(self.choose_invalid_color)
         self.choose_disabled_color_button.clicked.connect(self.choose_disabled_color)
-        self.choose_inactive_color_button.clicked.connect(self.choose_inactive_color)
         self.tooltip_checkbox_count = 0
 
     def load_settings(self):
@@ -125,27 +127,37 @@ class DisplaySettingsWidget(AbstractSettingsWidget, Ui_DispalySettingsWidget):
         self.scroll_to_last_added_checkbox.setChecked(
             self.settings.scroll_to_last_added
         )
-        self.colors["new"] = self.settings.new_reddit_object_display_color
+        self.colors["manual_only"] = (
+            self.settings.manual_only_reddit_object_display_color
+        )
+        self.colors["invalid"] = self.settings.invalid_reddit_object_display_color
         self.colors["disabled"] = self.settings.disabled_reddit_object_display_color
-        self.colors["inactive"] = self.settings.inactive_reddit_object_display_color
-        self.colorize_new_checkbox.setChecked(self.settings.colorize_new_reddit_objects)
+        self.colorize_manual_only_checkbox.setChecked(
+            self.settings.colorize_manual_only_reddit_objects
+        )
+        self.colorize_invalid_checkbox.setChecked(
+            self.settings.colorize_invalid_reddit_objects
+        )
         self.colorize_disabled_checkbox.setChecked(
             self.settings.colorize_disabled_reddit_objects
         )
-        self.colorize_inactive_checkbox.setChecked(
-            self.settings.colorize_inactive_reddit_objects
-        )
-        self.set_new_color_label()
+        self.set_manual_only_color_label()
+        self.set_invalid_color_label()
         self.set_disabled_color_label()
-        self.set_inactive_color_label()
         self.datetime_format_line_edit.setText(self.settings.datetime_display_format)
         self.date_format_line_edit.setText(self.settings.date_display_format)
         for key, value in self.settings.main_window_tooltip_display_dict.items():
             self.add_tooltip_setting_checkbox(key, value)
 
-    def set_new_color_label(self):
-        r, g, b = self.colors["new"]
-        self.new_ro_color_label.setStyleSheet(
+    def set_manual_only_color_label(self):
+        r, g, b = self.colors["manual_only"]
+        self.manual_only_ro_color_label.setStyleSheet(
+            f"background-color: white;color: rgb({r}, {g}, {b});"
+        )
+
+    def set_invalid_color_label(self):
+        r, g, b = self.colors["invalid"]
+        self.invalid_ro_color_label.setStyleSheet(
             f"background-color: white;color: rgb({r}, {g}, {b});"
         )
 
@@ -155,29 +167,23 @@ class DisplaySettingsWidget(AbstractSettingsWidget, Ui_DispalySettingsWidget):
             f"background-color: white;color: rgb({r}, {g}, {b});"
         )
 
-    def set_inactive_color_label(self):
-        r, g, b = self.colors["inactive"]
-        self.inactive_ro_color_label.setStyleSheet(
-            f"background-color: white;color: rgb({r}, {g}, {b});"
-        )
-
-    def choose_new_color(self):
-        color = self.choose_color("new")
+    def choose_manual_only_color(self):
+        color = self.choose_color("manual_only")
         if color is not None:
-            self.colors["new"] = [color.red(), color.green(), color.blue()]
-            self.set_new_color_label()
+            self.colors["manual_only"] = [color.red(), color.green(), color.blue()]
+            self.set_manual_only_color_label()
+
+    def choose_invalid_color(self):
+        color = self.choose_color("invalid")
+        if color is not None:
+            self.colors["invalid"] = [color.red(), color.green(), color.blue()]
+            self.set_invalid_color_label()
 
     def choose_disabled_color(self):
         color = self.choose_color("disabled")
         if color is not None:
             self.colors["disabled"] = [color.red(), color.green(), color.blue()]
             self.set_disabled_color_label()
-
-    def choose_inactive_color(self):
-        color = self.choose_color("inactive")
-        if color is not None:
-            self.colors["inactive"] = [color.red(), color.green(), color.blue()]
-            self.set_inactive_color_label()
 
     def choose_color(self, key):
         init_color = QColor(*self.colors[key])
@@ -239,18 +245,20 @@ class DisplaySettingsWidget(AbstractSettingsWidget, Ui_DispalySettingsWidget):
         self.settings.scroll_to_last_added = (
             self.scroll_to_last_added_checkbox.isChecked()
         )
-        self.settings.colorize_new_reddit_objects = (
-            self.colorize_new_checkbox.isChecked()
+        self.settings.colorize_manual_only_reddit_objects = (
+            self.colorize_manual_only_checkbox.isChecked()
+        )
+        self.settings.colorize_invalid_reddit_objects = (
+            self.colorize_invalid_checkbox.isChecked()
         )
         self.settings.colorize_disabled_reddit_objects = (
             self.colorize_disabled_checkbox.isChecked()
         )
-        self.settings.colorize_inactive_reddit_objects = (
-            self.colorize_inactive_checkbox.isChecked()
-        )
-        self.settings.new_reddit_object_display_color = self.colors["new"]
+        self.settings.manual_only_reddit_object_display_color = self.colors[
+            "manual_only"
+        ]
+        self.settings.invalid_reddit_object_display_color = self.colors["invalid"]
         self.settings.disabled_reddit_object_display_color = self.colors["disabled"]
-        self.settings.inactive_reddit_object_display_color = self.colors["inactive"]
         if self.test_date_format(self.datetime_format_line_edit.text()):
             self.settings.datetime_display_format = (
                 self.datetime_format_line_edit.text()

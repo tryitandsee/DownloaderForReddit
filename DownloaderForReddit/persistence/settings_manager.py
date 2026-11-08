@@ -211,23 +211,24 @@ class SettingsManager:
                 self.main_window_tooltip_display_dict.pop("download_enabled")
             )
         self.scroll_to_last_added = self.get("display", "scroll_to_last_added", True)
-        self.colorize_new_reddit_objects = self.get(
-            "display", "colorize_new_reddit_objects", True
+        self.migrate_display_color_keys()
+        self.colorize_manual_only_reddit_objects = self.get(
+            "display", "colorize_manual_only_reddit_objects", True
         )
-        self.new_reddit_object_display_color = self.get(
-            "display", "new_reddit_object_display_color", [0, 175, 0]
+        self.manual_only_reddit_object_display_color = self.get(
+            "display", "manual_only_reddit_object_display_color", [0, 175, 0]
+        )
+        self.colorize_invalid_reddit_objects = self.get(
+            "display", "colorize_invalid_reddit_objects", True
+        )
+        self.invalid_reddit_object_display_color = self.get(
+            "display", "invalid_reddit_object_display_color", [220, 0, 0]
         )
         self.colorize_disabled_reddit_objects = self.get(
             "display", "colorize_disabled_reddit_objects", True
         )
         self.disabled_reddit_object_display_color = self.get(
-            "display", "disabled_reddit_object_display_color", [220, 0, 0]
-        )
-        self.colorize_inactive_reddit_objects = self.get(
-            "display", "colorize_inactive_reddit_objects", True
-        )
-        self.inactive_reddit_object_display_color = self.get(
-            "display", "inactive_reddit_object_display_color", [0, 0, 200]
+            "display", "disabled_reddit_object_display_color", [128, 128, 128]
         )
         self.datetime_display_format = self.get(
             "display", "datetime_display_format", "%m/%d/%Y %I:%M %p"
@@ -645,6 +646,29 @@ class SettingsManager:
         # region Browser
         self.browser_headless = self.get("browser", "browser_headless", False)
         # endregion
+
+    def migrate_display_color_keys(self):
+        """
+        Carries saved color slots over to the download_state names. Saved "disabled" (red) becomes
+        "invalid" and saved "new" (green) becomes "manual_only". Saved "inactive" (blue) is dropped so
+        "disabled" falls back to its gray default. A saved "disabled" key is only an old one while no
+        "invalid" key exists, since later saves write the new "disabled" slot.
+        """
+        display = self.config.get("display")
+        if display is None:
+            return
+        for prefix in ("colorize_{}_reddit_objects", "{}_reddit_object_display_color"):
+            old_new, old_disabled, old_inactive = (
+                prefix.format(name) for name in ("new", "disabled", "inactive")
+            )
+            invalid = prefix.format("invalid")
+            manual_only = prefix.format("manual_only")
+            if invalid not in display and old_disabled in display:
+                display[invalid] = display.pop(old_disabled)
+            if old_new in display:
+                saved = display.pop(old_new)
+                display.setdefault(manual_only, saved)
+            display.pop(old_inactive, None)
 
     def load_config_file(self):
         try:

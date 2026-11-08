@@ -79,14 +79,14 @@
      <item row="2" column="0">
       <widget class="QLabel" name="label_4">
        <property name="text">
-        <string>Colorize new users/subreddits:</string>
+        <string>Colorize manual only users/subreddits:</string>
        </property>
       </widget>
      </item>
      <item row="3" column="0">
       <widget class="QLabel" name="label_5">
        <property name="text">
-        <string>Colorize disabled users/subreddits:</string>
+        <string>Colorize invalid users/subreddits:</string>
        </property>
       </widget>
      </item>
@@ -96,14 +96,14 @@
         <number>20</number>
        </property>
        <item>
-        <widget class="QCheckBox" name="colorize_new_checkbox">
+        <widget class="QCheckBox" name="colorize_manual_only_checkbox">
          <property name="text">
           <string/>
          </property>
         </widget>
        </item>
        <item>
-        <widget class="QPushButton" name="choose_new_color_button">
+        <widget class="QPushButton" name="choose_manual_only_color_button">
          <property name="minimumSize">
           <size>
            <width>140</width>
@@ -122,9 +122,9 @@
         </widget>
        </item>
        <item>
-        <widget class="QLabel" name="new_ro_color_label">
+        <widget class="QLabel" name="manual_only_ro_color_label">
          <property name="text">
-          <string>new user/subreddit color</string>
+          <string>Manual Only</string>
          </property>
         </widget>
        </item>
@@ -145,6 +145,66 @@
      </item>
      <item row="3" column="1">
       <layout class="QHBoxLayout" name="horizontalLayout_3">
+       <property name="spacing">
+        <number>20</number>
+       </property>
+       <item>
+        <widget class="QCheckBox" name="colorize_invalid_checkbox">
+         <property name="text">
+          <string/>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="choose_invalid_color_button">
+         <property name="minimumSize">
+          <size>
+           <width>140</width>
+           <height>0</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>26</height>
+          </size>
+         </property>
+         <property name="text">
+          <string>Choose Color</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="invalid_ro_color_label">
+         <property name="text">
+          <string>Invalid</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <spacer name="horizontalSpacer_3">
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>40</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </item>
+     <item row="4" column="0">
+      <widget class="QLabel" name="label_6">
+       <property name="text">
+        <string>Colorize disabled users/subreddits:</string>
+       </property>
+      </widget>
+     </item>
+     <item row="4" column="1">
+      <layout class="QHBoxLayout" name="horizontalLayout_4">
        <property name="spacing">
         <number>20</number>
        </property>
@@ -177,67 +237,7 @@
        <item>
         <widget class="QLabel" name="disabled_ro_color_label">
          <property name="text">
-          <string>disabled user/subreddit color</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <spacer name="horizontalSpacer_3">
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>40</width>
-           <height>20</height>
-          </size>
-         </property>
-        </spacer>
-       </item>
-      </layout>
-     </item>
-     <item row="4" column="0">
-      <widget class="QLabel" name="label_6">
-       <property name="text">
-        <string>Colorize inactive users/subreddits:</string>
-       </property>
-      </widget>
-     </item>
-     <item row="4" column="1">
-      <layout class="QHBoxLayout" name="horizontalLayout_4">
-       <property name="spacing">
-        <number>20</number>
-       </property>
-       <item>
-        <widget class="QCheckBox" name="colorize_inactive_checkbox">
-         <property name="text">
-          <string/>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="choose_inactive_color_button">
-         <property name="minimumSize">
-          <size>
-           <width>140</width>
-           <height>0</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>26</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>Choose Color</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QLabel" name="inactive_ro_color_label">
-         <property name="text">
-          <string>inactive user/subreddit color</string>
+          <string>Disabled</string>
          </property>
         </widget>
        </item>
