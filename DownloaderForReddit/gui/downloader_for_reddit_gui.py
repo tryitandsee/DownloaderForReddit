@@ -53,6 +53,7 @@ from ..core.cli import CLI
 from ..core.errors import PERMANENT_ERRORS
 from ..core.reddit_source import classify_listing_url, to_naive_utc
 from ..customwidgets.link_cursor_handler import LinkCursorHandler
+from ..database.model_enums import MANUAL_DOWNLOAD_STATES, UserDownloadState
 from ..database.model_manager import ModelManger
 from ..database.models import (
     Content,
@@ -131,7 +132,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
     reddit_object_changed = pyqtSignal()
     # Carries a tracked RedditObject's id from handle_ambient_posts (background thread) to
     # add_to_download (GUI thread) -- fires when the person manually navigates the shared tab
-    # onto a tracked, download-enabled object's submissions listing themselves, so that gets the
+    # onto a tracked, downloadable object's submissions listing themselves, so that gets the
     # same real download an app-initiated click/Download button gives it (see
     # docs/ARCHITECTURE.md's "Ambient downloader" section).
     scroll_eligible_navigation = pyqtSignal(int)
@@ -769,27 +770,20 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
             download_text, lambda: self.add_to_download(*[x.id for x in ros])
         )
 
-        try:
-            enabled = ros[0].download_enabled
-        except IndexError:
-            enabled = False
-        disable_enable_download_option = True
-        if all(x.download_enabled == enabled for x in ros):
-            enabled_text = "Disable Download" if enabled else "Enable Download"
-            if len(ros) > 0:
-                disable_enable_download_option = False
-        else:
-            enabled_text = "Differing Download Enabled States"
-        # ids captured now, not inside the lambda -- see follow_toggle below for why
-        enable_download_ro_ids = [x.id for x in ros]
-        enable_download_toggle = menu.addAction(
-            enabled_text,
-            lambda: self.toggle_download_enabled(enable_download_ro_ids),
-        )
+        # ids captured now, not inside the lambdas -- see follow_toggle below for why
+        selected_ro_ids = [x.id for x in ros]
+        state_menu = menu.addMenu("Set State")
+        for state in UserDownloadState:
+            state_menu.addAction(
+                state.display_name,
+                lambda _checked=False, s=state: self.set_download_state(
+                    selected_ro_ids, s
+                ),
+            )
 
         menu.addAction(
             "Force Last Checked",
-            lambda: self.force_mark_checked(enable_download_ro_ids),
+            lambda: self.force_mark_checked(selected_ro_ids),
         )
 
         # [mine] feat(gui): "Mark as Followed"/"Mark as Unfollowed" toggle -- followed tracks whether
@@ -819,20 +813,19 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
         for action in menu.actions():
             if action != add_object:
                 action.setDisabled(len(ros) <= 0)
-        enable_download_toggle.setDisabled(disable_enable_download_option)
         if follow_toggle is not None:
             follow_toggle.setDisabled(disable_follow_toggle_option)
 
         menu.exec(QCursor.pos())
 
-    def toggle_download_enabled(self, ro_ids):
+    def set_download_state(self, ro_ids, state):
         # ro_ids, not RedditObject instances -- see toggle_followed for why.
         with self.db_handler.get_scoped_session() as session:
             for ro_id in ro_ids:
                 ro = session.query(RedditObject).get(ro_id)
                 if ro is None:
                     continue
-                ro.download_enabled = not ro.download_enabled
+                ro.download_state = state
             session.commit()
         self.refresh_list_models()
 
@@ -1741,8 +1734,8 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
     # reddit_source.py) whenever the browser reports newly-seen posts -- runs on the local
     # ambient HTTP server's own request-handling thread, not the GUI thread, so it only touches
     # the DB and emits a Qt signal (safe cross-thread; Qt queues the connection automatically)
-    # rather than touching any widget directly. Matches against the tracked+download_enabled
-    # list and queues matches for download onto the same standing self.download_runner as
+    # rather than touching any widget directly. Matches against the tracked list by download
+    # state and queues matches for download onto the same standing self.download_runner as
     # explicit downloads.
     def handle_ambient_posts(self, posts, page_owner, url):
         try:
@@ -1772,7 +1765,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
                 .filter(
                     func.lower(model.name) == name.lower(),
                     model.significant == True,
-                    model.download_enabled == True,
+                    model.download_state.in_(MANUAL_DOWNLOAD_STATES),
                 )
                 .first()
             )
@@ -1788,7 +1781,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
                 name
                 for (name,) in session.query(func.lower(User.name)).filter(
                     User.significant == True,
-                    User.download_enabled == True,
+                    User.download_state.in_(MANUAL_DOWNLOAD_STATES),
                     func.lower(User.name).in_(authors),
                 )
             }
@@ -1796,7 +1789,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
                 name
                 for (name,) in session.query(func.lower(Subreddit.name)).filter(
                     Subreddit.significant == True,
-                    Subreddit.download_enabled == True,
+                    Subreddit.download_state.in_(MANUAL_DOWNLOAD_STATES),
                     func.lower(Subreddit.name).in_(subreddits),
                 )
             }
@@ -1828,7 +1821,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
                     .filter(
                         func.lower(User.name) == page_owner.lower(),
                         User.significant == True,
-                        User.download_enabled == True,
+                        User.download_state.in_(MANUAL_DOWNLOAD_STATES),
                     )
                     .first()
                 )
@@ -1930,7 +1923,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
                     .filter(
                         func.lower(User.name) == page_owner.lower(),
                         User.significant == True,
-                        User.download_enabled == True,
+                        User.download_state.in_(MANUAL_DOWNLOAD_STATES),
                     )
                     .first()
                 )

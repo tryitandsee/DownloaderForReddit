@@ -58,6 +58,8 @@ class ObjectSettingsWidget(QWidget, Ui_ObjectSettingsWidget):
 
         for value in DuplicateControlMethod:
             self.duplicate_control_method_combo.addItem(value.display_name, value)
+        for value in UserDownloadState:
+            self.download_state_combo.addItem(value.display_name, value)
 
         for line_edit in (
             self.post_download_naming_line_edit,
@@ -116,7 +118,9 @@ class ObjectSettingsWidget(QWidget, Ui_ObjectSettingsWidget):
         line_edit.insert(f"%[{token}]")
 
     def connect_edit_widgets(self):
-        self.setup_checkbox(self.enable_download_checkbox, "download_enabled")
+        self.download_state_combo.currentIndexChanged.connect(
+            self.set_download_state_from_combo
+        )
         self.setup_checkbox(self.avoid_duplicates_checkbox, "avoid_duplicates")
         self.setup_checkbox(self.hash_content_checkbox, "hash_duplicates")
         self.duplicate_control_method_combo.currentIndexChanged.connect(
@@ -200,6 +204,12 @@ class ObjectSettingsWidget(QWidget, Ui_ObjectSettingsWidget):
             lambda: self.set_object_value(attribute, checkbox.isChecked())
         )
 
+    def set_download_state_from_combo(self, index):
+        # Index -1 means the selection holds differing states; leave them alone.
+        state = self.download_state_combo.itemData(index)
+        if state is not None:
+            self.set_object_value("download_state", state)
+
     def set_object_value(self, attr, value, set_null=False):
         for obj in self.selected_objects:
             if set_null and value == "":
@@ -248,11 +258,12 @@ class ObjectSettingsWidget(QWidget, Ui_ObjectSettingsWidget):
 
     def sync_optional(self):
         try:
-            self.sync_checkbox(self.enable_download_checkbox, "download_enabled")
+            self.sync_combo(self.download_state_combo, "download_state")
             visibility = True
         except AttributeError, TypeError:
             visibility = False
-        self.enable_download_checkbox.setVisible(visibility)
+        self.download_state_label.setVisible(visibility)
+        self.download_state_combo.setVisible(visibility)
 
     def sync_checkbox(self, checkbox, attr):
         value = self.get_value(attr)

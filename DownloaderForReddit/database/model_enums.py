@@ -51,3 +51,22 @@ class DuplicateControlMethod(DisplayableEnum):
     KEEP = 1
     DELETE = 2
     MOVE = 3
+
+
+class UserDownloadState(DisplayableEnum):
+    ACTIVE = 1
+    MANUAL_ONLY = 2
+    DISABLED = 3
+    INVALID = 4
+
+    @property
+    def display_name(self):
+        return self.name.replace("_", " ").title()
+
+
+# States that download on manual and ambient paths. ACTIVE alone downloads in bulk.
+MANUAL_DOWNLOAD_STATES = (
+    UserDownloadState.ACTIVE,
+    UserDownloadState.MANUAL_ONLY,
+    UserDownloadState.INVALID,
+)

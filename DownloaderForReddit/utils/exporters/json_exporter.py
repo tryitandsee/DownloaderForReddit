@@ -65,7 +65,7 @@ class SimpleJSONRedditObjectListEncoder(json.JSONEncoder):
                 "post_save_structure": o.post_save_structure,
                 "comment_naming_method": o.comment_naming_method,
                 "comment_save_structure": o.comment_save_structure,
-                "download_enabled": o.download_enabled,
+                "download_state": o.download_state.value,
             }
         return None
 
@@ -110,7 +110,7 @@ class SimpleJSONRedditObjectEncoder(json.JSONEncoder):
                 "comment_file_format": o.comment_file_format,
                 "comment_limit": o.comment_limit,
                 "date_added": o.date_added_export,
-                "download_enabled": o.download_enabled,
+                "download_state": o.download_state.value,
                 "significant": o.significant,
                 "followed": o.followed,
                 "post_download_naming_method": o.post_download_naming_method,

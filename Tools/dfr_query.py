@@ -150,7 +150,7 @@ OBJECT_SQL = """
 -- constant while written values track UTC post dates, so neither convention is safe to
 -- state, and the browser pipeline no longer reads either one.
 SELECT ro.id, ro.name, ro.object_type, ro.date_created, ro.date_last_download_utc,
-       ro.significant, ro.download_enabled, ro.followed, ro.new,
+       ro.significant, ro.download_state, ro.followed, ro.new,
        ro.post_limit
 FROM reddit_object ro
 WHERE ro.name = ? COLLATE NOCASE
@@ -208,7 +208,7 @@ def describe_row(connection: sqlite3.Connection, row: sqlite3.Row) -> dict:
         "object_type": row["object_type"],
         "flags": {
             "significant": bool(row["significant"]),
-            "download_enabled": bool(row["download_enabled"]),
+            "download_state": row["download_state"],
             "followed": bool(row["followed"]),
             "new": bool(row["new"]),
             "post_limit": row["post_limit"],
@@ -243,7 +243,7 @@ def describe_row(connection: sqlite3.Connection, row: sqlite3.Row) -> dict:
 
 LIST_SQL = """
 SELECT ro.id, ro.name, ro.object_type, ro.date_last_download_utc,
-       ro.significant, ro.download_enabled,
+       ro.significant, ro.download_state,
        (SELECT COUNT(*) FROM post p
          WHERE p.significant_reddit_object_id = ro.id) AS total_posts,
        (SELECT COUNT(*) FROM post p
@@ -292,7 +292,7 @@ def list_objects(
             {
                 "name": record["name"],
                 "object_type": record["object_type"],
-                "download_enabled": bool(record["download_enabled"]),
+                "download_state": record["download_state"],
                 "total_posts": record["total_posts"] or 0,
                 "window_posts": window_posts,
                 "elapsed_days_since_coverage": elapsed,
@@ -316,7 +316,7 @@ def list_objects(
 
 COVERAGE_SQL = """
 SELECT COUNT(*) AS objects,
-       SUM(CASE WHEN ro.download_enabled = 0 THEN 1 ELSE 0 END) AS download_disabled,
+       SUM(CASE WHEN ro.download_state = 'DISABLED' THEN 1 ELSE 0 END) AS download_disabled,
        SUM(CASE WHEN ro.date_last_download_utc IS NOT NULL THEN 1 ELSE 0 END)
            AS with_checkpoint,
        SUM(CASE WHEN EXISTS (SELECT 1 FROM post p

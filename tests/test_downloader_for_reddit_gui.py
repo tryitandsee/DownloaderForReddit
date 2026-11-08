@@ -81,7 +81,7 @@ def make_fake_gui(db_handler) -> DownloaderForRedditGUI:
 def test_handle_profile_exhausted_defers_the_checkpoint_when_a_rendered_post_is_not_downloaded():
     db = DatabaseHandler(in_memory=True)
     with db.get_scoped_update_session() as session:
-        session.add(User(name="example_user", significant=True, download_enabled=True))
+        session.add(User(name="example_user", significant=True))
     fake_self = make_fake_gui(db)
     posts = parse_posts_payload([raw_post("t3_1ug7l94")])
 
@@ -95,7 +95,7 @@ def test_handle_profile_exhausted_defers_the_checkpoint_when_a_rendered_post_is_
 def test_handle_profile_exhausted_confirms_coverage_when_every_rendered_post_is_known():
     db = DatabaseHandler(in_memory=True)
     with db.get_scoped_update_session() as session:
-        user = User(name="example_user", significant=True, download_enabled=True)
+        user = User(name="example_user", significant=True)
         session.add(user)
         session.flush()
         session.add(
@@ -117,7 +117,7 @@ def test_handle_profile_exhausted_confirms_coverage_once_a_deferred_post_is_late
     # deferred confirm must be able to succeed once the pending download actually lands.
     db = DatabaseHandler(in_memory=True)
     with db.get_scoped_update_session() as session:
-        session.add(User(name="example_user", significant=True, download_enabled=True))
+        session.add(User(name="example_user", significant=True))
     fake_self = make_fake_gui(db)
     posts = parse_posts_payload([raw_post("t3_1ug7l94")])
 
@@ -144,7 +144,7 @@ def test_handle_profile_exhausted_does_not_reconfirm_an_already_covered_profile(
     # checkpoint-ahead-of-coverage bug this check exists to prevent.
     db = DatabaseHandler(in_memory=True)
     with db.get_scoped_update_session() as session:
-        user = User(name="example_user", significant=True, download_enabled=True)
+        user = User(name="example_user", significant=True)
         session.add(user)
         session.flush()
         session.add(
@@ -171,7 +171,7 @@ def test_handle_profile_exhausted_does_not_reconfirm_an_already_covered_profile(
 def test_handle_profile_exhausted_confirms_coverage_for_a_profile_with_no_visible_posts():
     db = DatabaseHandler(in_memory=True)
     with db.get_scoped_update_session() as session:
-        session.add(User(name="example_user", significant=True, download_enabled=True))
+        session.add(User(name="example_user", significant=True))
     fake_self = make_fake_gui(db)
 
     DownloaderForRedditGUI.handle_profile_exhausted(fake_self, "example_user", [])
@@ -241,7 +241,7 @@ SEQUENCE_SCENARIOS = [
 def test_handle_profile_exhausted_across_a_sequence_of_marker_reports(steps):
     db = DatabaseHandler(in_memory=True)
     with db.get_scoped_update_session() as session:
-        session.add(User(name="example_user", significant=True, download_enabled=True))
+        session.add(User(name="example_user", significant=True))
     fake_self = make_fake_gui(db)
 
     for rendered_ids, ids_to_mark_old, expect_confirmed in steps:

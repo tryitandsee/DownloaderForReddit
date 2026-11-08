@@ -14,6 +14,7 @@ from PyQt6.QtCore import (
 from PyQt6.QtGui import QColor, QIcon, QPixmap
 
 from ..core import const
+from ..database.model_enums import UserDownloadState
 from ..utils import injector
 from .follow_badge import followed_icon
 
@@ -149,7 +150,7 @@ class RedditObjectModel(QAbstractListModel, CustomItemModel):
         if role == Qt.ItemDataRole.ForegroundRole:
             ro = self.items[index.row()]
             if (
-                not ro.download_enabled
+                ro.download_state == UserDownloadState.DISABLED
                 and self.settings_manager.colorize_disabled_reddit_objects
             ):
                 r, g, b = self.settings_manager.disabled_reddit_object_display_color

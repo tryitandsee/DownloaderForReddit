@@ -35,9 +35,19 @@ class Ui_ObjectSettingsWidget:
         self.label.setFont(font)
         self.label.setObjectName("label")
         self.core_settings_vbox.addWidget(self.label)
-        self.enable_download_checkbox = QtWidgets.QCheckBox(parent=ObjectSettingsWidget)
-        self.enable_download_checkbox.setObjectName("enable_download_checkbox")
-        self.core_settings_vbox.addWidget(self.enable_download_checkbox)
+        self.download_state_form = QtWidgets.QFormLayout()
+        self.download_state_form.setObjectName("download_state_form")
+        self.download_state_label = QtWidgets.QLabel(parent=ObjectSettingsWidget)
+        self.download_state_label.setObjectName("download_state_label")
+        self.download_state_form.setWidget(
+            0, QtWidgets.QFormLayout.ItemRole.LabelRole, self.download_state_label
+        )
+        self.download_state_combo = QtWidgets.QComboBox(parent=ObjectSettingsWidget)
+        self.download_state_combo.setObjectName("download_state_combo")
+        self.download_state_form.setWidget(
+            0, QtWidgets.QFormLayout.ItemRole.FieldRole, self.download_state_combo
+        )
+        self.core_settings_vbox.addLayout(self.download_state_form)
         self.verticalLayout.addLayout(self.core_settings_vbox)
         self.line = QtWidgets.QFrame(parent=ObjectSettingsWidget)
         self.line.setFrameShape(QtWidgets.QFrame.Shape.HLine)
@@ -597,8 +607,8 @@ class Ui_ObjectSettingsWidget:
             _translate("ObjectSettingsWidget", "Settings")
         )
         self.label.setText(_translate("ObjectSettingsWidget", "Core Settings:"))
-        self.enable_download_checkbox.setText(
-            _translate("ObjectSettingsWidget", "Download Enabled")
+        self.download_state_label.setText(
+            _translate("ObjectSettingsWidget", "Download State:")
         )
         self.label_19.setText(
             _translate("ObjectSettingsWidget", "Post Download Settings:")

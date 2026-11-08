@@ -15,6 +15,7 @@ from sqlalchemy.orm.exc import NoResultFound
 
 from ..core.reddit_object_creator import RedditObjectCreator
 from ..database.filters import RedditObjectFilter
+from ..database.model_enums import UserDownloadState
 from ..database.models import (
     Content,
     ListAssociation,
@@ -86,10 +87,15 @@ class RedditObjectListModel(QAbstractTableModel):
         except AttributeError:
             return None
 
-    def get_id_list(self, download_enabled=True):
+    def get_id_list(self, active_only=True):
+        # active_only selects the ids for a bulk download run, which skips every state but ACTIVE.
         try:
-            if download_enabled:
-                return [x.id for x in self.reddit_objects if x.download_enabled]
+            if active_only:
+                return [
+                    x.id
+                    for x in self.reddit_objects
+                    if x.download_state == UserDownloadState.ACTIVE
+                ]
             return [x.id for x in self.reddit_objects]
         except TypeError:
             # Indicates there is no list set for this model
@@ -172,7 +178,7 @@ class RedditObjectListModel(QAbstractTableModel):
         loop. Fetch every row's last download date in a single grouped query instead.
         """
         self.last_download_cache = {}
-        ids = self.get_id_list(download_enabled=False)
+        ids = self.get_id_list(active_only=False)
         if not ids:
             return
         rows = (
@@ -395,7 +401,7 @@ class RedditObjectListModel(QAbstractTableModel):
             reddit_object.save()
 
     def add_validated_reddit_object(self, ro_id):
-        id_list = self.get_id_list(download_enabled=False)
+        id_list = self.get_id_list(active_only=False)
         if ro_id not in id_list:
             reddit_object = self.session.query(RedditObject).get(ro_id)
             self.insertRow(reddit_object)
@@ -405,7 +411,7 @@ class RedditObjectListModel(QAbstractTableModel):
         reddit_object, _created = self.db.get_or_create(
             type(reddit_object), session=self.session, name=reddit_object.name
         )
-        if reddit_object.id not in self.get_id_list(download_enabled=False):
+        if reddit_object.id not in self.get_id_list(active_only=False):
             self.insertRow(reddit_object)
             self.sort_list()
 
@@ -520,7 +526,8 @@ class RedditObjectListModel(QAbstractTableModel):
                     return None
                 if role == Qt.ItemDataRole.ForegroundRole:
                     if (
-                        not self.reddit_objects[row].download_enabled
+                        self.reddit_objects[row].download_state
+                        == UserDownloadState.DISABLED
                         and self.settings_manager.colorize_disabled_reddit_objects
                     ):
                         r, g, b = (
@@ -567,7 +574,7 @@ class RedditObjectListModel(QAbstractTableModel):
         anonymizer = get_anonymizer()
         tooltip_dict = {
             "name": f"Name: {anonymizer.name(reddit_object)}",
-            "download_enabled": f"Download Enabled: {reddit_object.download_enabled}",
+            "download_state": f"Download State: {reddit_object.download_state.display_name}",
             "last_download_date": f"Last Download: {reddit_object.last_download}",
             "download_naming_method": f"Name Downloads By: {reddit_object.post_download_naming_method}",
             "subreddit_save_method": f"Subreddit Save Method: {reddit_object.post_save_structure}",

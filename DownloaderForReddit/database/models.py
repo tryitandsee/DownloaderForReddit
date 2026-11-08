@@ -29,6 +29,7 @@ from .model_enums import (
     LimitOperator,
     NsfwFilter,
     PostSortMethod,
+    UserDownloadState,
 )
 
 
@@ -158,7 +159,7 @@ class RedditObjectList(BaseModel):
     # endregion
 
     object_type = "REDDIT_OBJECT_LIST"
-    download_enabled = True
+    download_state = UserDownloadState.ACTIVE
     absolute_date_limit = None
     updated = False
 
@@ -333,7 +334,7 @@ class RedditObject(BaseModel):
     )
     date_limit = Column(DateTime, nullable=True)
     update_date_limit = Column(Boolean, default=True)
-    download_enabled = Column(Boolean, default=True)
+    download_state = Column(Enum(UserDownloadState), default=UserDownloadState.ACTIVE)
     significant = Column(Boolean, default=False)
     # True when the dedicated downloader account follows this User. Meaningless for Subreddit
     # rows, which are never followed. A new User starts False.

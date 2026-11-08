@@ -85,7 +85,7 @@ def test_unconfirmed_ambient_checkpoint_does_not_hide_content_from_a_later_scan(
     # finding pending_post.
     db = DatabaseHandler(in_memory=True)
     with db.get_scoped_update_session() as session:
-        session.add(User(name="example_user", significant=True, download_enabled=True))
+        session.add(User(name="example_user", significant=True))
     fake_self = make_fake_gui(db)
     created = datetime(2026, 7, 20, 12, 0, tzinfo=UTC)
     raw = post_for("pending_post", created)
@@ -114,7 +114,7 @@ def test_confirmed_ambient_checkpoint_lets_a_later_scan_stop_without_rescrolling
     # already-old post, should trust it and stop without scrolling at all.
     db = DatabaseHandler(in_memory=True)
     with db.get_scoped_update_session() as session:
-        session.add(User(name="example_user", significant=True, download_enabled=True))
+        session.add(User(name="example_user", significant=True))
     fake_self = make_fake_gui(db)
     created = datetime(2026, 7, 20, 12, 0, tzinfo=UTC)
     raw = post_for("pending_post", created)
@@ -144,7 +144,7 @@ def test_confirmed_ambient_checkpoint_still_finds_a_new_post_rendered_out_of_ord
     # hand-picked `since` value.
     db = DatabaseHandler(in_memory=True)
     with db.get_scoped_update_session() as session:
-        session.add(User(name="example_user", significant=True, download_enabled=True))
+        session.add(User(name="example_user", significant=True))
     fake_self = make_fake_gui(db)
     old_created = datetime(2026, 7, 20, 12, 0, tzinfo=UTC)
     old_raw = post_for("old_post", old_created)

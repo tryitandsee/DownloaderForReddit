@@ -188,7 +188,7 @@ class SettingsManager:
         )
         default_tooltip_display_dict = {
             "name": True,
-            "download_enabled": True,
+            "download_state": True,
             "last_download_date": False,
             "download_naming_method": False,
             "subreddit_save_method": False,
@@ -205,6 +205,11 @@ class SettingsManager:
         self.main_window_tooltip_display_dict = self.get(
             "display", "main_window_tooltip_display_dict", default_tooltip_display_dict
         )
+        # Saved configs written before download_state existed hold the old key.
+        if "download_enabled" in self.main_window_tooltip_display_dict:
+            self.main_window_tooltip_display_dict["download_state"] = (
+                self.main_window_tooltip_display_dict.pop("download_enabled")
+            )
         self.scroll_to_last_added = self.get("display", "scroll_to_last_added", True)
         self.colorize_new_reddit_objects = self.get(
             "display", "colorize_new_reddit_objects", True

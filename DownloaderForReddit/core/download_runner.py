@@ -18,6 +18,7 @@ from DownloaderForReddit.core.download.downloader import (
     Downloader,
 )
 
+from ..database.model_enums import MANUAL_DOWNLOAD_STATES, UserDownloadState
 from ..database.model_manager import ModelManger
 from ..database.models import (
     Content,
@@ -652,14 +653,14 @@ class DownloadRunner(QObject):
         with self.db.get_scoped_session() as session:
             # Mirrors prepare_submission's own author resolution below -- otherwise this
             # pre-check can pass (or fail) on a different criterion than the one that actually
-            # decides the download, e.g. a tracked-but-download_enabled=False author would pass
+            # decides the download, e.g. a tracked-but-disabled author would pass
             # this check yet still get silently dropped by prepare_submission with no message.
             author = (
                 session.query(User)
                 .filter(
                     func.lower(User.name) == submission.author.lower(),
                     User.significant == True,
-                    User.download_enabled == True,
+                    User.download_state.in_(MANUAL_DOWNLOAD_STATES),
                 )
                 .first()
             )
@@ -678,7 +679,7 @@ class DownloadRunner(QObject):
     # object is already known rather than needing to be resolved by name.
     def prepare_submission(self, submission):
         with self.db.get_scoped_session() as session:
-            # Filters must mirror the tracked/download_enabled criteria the ambient poll used to decide
+            # Filters must mirror the tracked/download-state criteria the ambient poll used to decide
             # this submission was a match (gui/downloader_for_reddit_gui.py:handle_ambient_posts) --
             # otherwise a stale, non-tracked User row sharing the author's name (e.g. auto-created as a
             # post's author FK on some earlier, unrelated download) wins over the actually-tracked
@@ -688,7 +689,7 @@ class DownloadRunner(QObject):
                 .filter(
                     func.lower(User.name) == submission.author.lower(),
                     User.significant == True,
-                    User.download_enabled == True,
+                    User.download_state.in_(MANUAL_DOWNLOAD_STATES),
                 )
                 .first()
             )
@@ -697,7 +698,7 @@ class DownloadRunner(QObject):
                 .filter(
                     func.lower(Subreddit.name) == submission.subreddit.lower(),
                     Subreddit.significant == True,
-                    Subreddit.download_enabled == True,
+                    Subreddit.download_state.in_(MANUAL_DOWNLOAD_STATES),
                 )
                 .first()
             )
@@ -779,12 +780,14 @@ class DownloadRunner(QObject):
         :param reddit_object_id: The id of the reddit object to be downloaded.
         """
         with self.db.get_scoped_session() as session:
-            object_type = (
-                session.query(RedditObject.object_type)
+            row = (
+                session.query(RedditObject.object_type, RedditObject.download_state)
                 .filter(RedditObject.id == reddit_object_id)
                 .first()
             )
-            if object_type[0] == "USER":
+            if row is None or row.download_state == UserDownloadState.DISABLED:
+                return
+            if row.object_type == "USER":
                 self.get_user_submissions(
                     reddit_object_id, session=session, progress=progress
                 )

@@ -21,7 +21,7 @@ def db():
 @pytest.fixture
 def user_id(db):
     with db.get_scoped_update_session() as session:
-        user = User(name="example_user", significant=True, download_enabled=True)
+        user = User(name="example_user", significant=True)
         session.add(user)
         session.flush()
         return user.id

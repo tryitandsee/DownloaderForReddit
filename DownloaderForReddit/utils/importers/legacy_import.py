@@ -1,6 +1,6 @@
 import logging
 
-from DownloaderForReddit.database.model_enums import NsfwFilter
+from DownloaderForReddit.database.model_enums import NsfwFilter, UserDownloadState
 from DownloaderForReddit.database.models import Subreddit, User
 
 logger = logging.getLogger(f"DownloaderForReddit.{__name__}")
@@ -33,7 +33,11 @@ def get_ro_kwargs(data):
         "download_videos": data["download_videos"],
         "download_images": data["download_images"],
         "download_nsfw": convert_download_nsfw(data["nsfw_filter"]),
-        "download_enabled": data["download_enabled"],
+        "download_state": (
+            UserDownloadState.ACTIVE
+            if data["download_enabled"]
+            else UserDownloadState.DISABLED
+        ),
     }
 
 
