@@ -34,7 +34,6 @@ COLUMN_CONVENTION = {
     "date_last_download_utc": "utc",
     "extraction_date": "local",
     "download_date": "local",
-    "inactive_date": "local",
     "date_created": "local",
     "start_time": "local",
     "end_time": "local",
@@ -151,7 +150,7 @@ OBJECT_SQL = """
 -- constant while written values track UTC post dates, so neither convention is safe to
 -- state, and the browser pipeline no longer reads either one.
 SELECT ro.id, ro.name, ro.object_type, ro.date_created, ro.date_last_download_utc,
-       ro.significant, ro.download_enabled, ro.active, ro.new, ro.inactive_date,
+       ro.significant, ro.download_enabled, ro.followed, ro.new,
        ro.post_limit
 FROM reddit_object ro
 WHERE ro.name = ? COLLATE NOCASE
@@ -210,7 +209,7 @@ def describe_row(connection: sqlite3.Connection, row: sqlite3.Row) -> dict:
         "flags": {
             "significant": bool(row["significant"]),
             "download_enabled": bool(row["download_enabled"]),
-            "active": bool(row["active"]),
+            "followed": bool(row["followed"]),
             "new": bool(row["new"]),
             "post_limit": row["post_limit"],
         },
@@ -238,7 +237,6 @@ def describe_row(connection: sqlite3.Connection, row: sqlite3.Row) -> dict:
         "expected_new": expected_new(window_posts, elapsed),
         "dates": {
             "date_created": iso("date_created", row["date_created"]),
-            "inactive_date": iso("inactive_date", row["inactive_date"]),
         },
     }
 

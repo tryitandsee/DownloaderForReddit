@@ -40,7 +40,7 @@ FROM content c WHERE c.post_id = <post.id>;
 **Find a tracked reddit_object by name** (case-insensitive; watch for duplicate rows -- see
 PLAN_db_cruft.md):
 ```sql
-SELECT id, name, object_type, significant, active FROM reddit_object
+SELECT id, name, object_type, significant, followed FROM reddit_object
 WHERE name = 'SomeUser' COLLATE NOCASE;
 ```
 

@@ -241,9 +241,8 @@ class DownloadRunner(QObject):
         return self.validate_object(result, subreddit_obj)
 
     def validate_object(self, result, reddit_object):
-        # [mine] fix(core): active now tracks whether the dedicated account follows a User --
-        # validation no longer touches it, since "exists on reddit" and "is followed" are
-        # unrelated facts.
+        # Validation does not touch RedditObject.followed: "exists on reddit" and "is
+        # followed" are unrelated facts.
         if result.valid:
             Message.send_debug(
                 f"{reddit_object.name} exists and is reachable on Reddit"
@@ -767,8 +766,6 @@ class DownloadRunner(QObject):
                     subreddit = session.query(Subreddit).get(subreddit_id)
                     if self.validate_subreddit(subreddit):
                         self.validated_subreddits.append(subreddit.name)
-                    else:
-                        subreddit.set_inactive()
                 else:
                     break
 

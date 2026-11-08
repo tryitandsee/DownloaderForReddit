@@ -143,7 +143,7 @@ class RedditObjectModel(QAbstractListModel, CustomItemModel):
             return self.items[index.row()].name
         if role == Qt.ItemDataRole.DecorationRole:
             ro = self.items[index.row()]
-            if ro.object_type == "USER" and ro.active:
+            if ro.object_type == "USER" and ro.followed:
                 return followed_icon()
             return None
         if role == Qt.ItemDataRole.ForegroundRole:
@@ -153,9 +153,6 @@ class RedditObjectModel(QAbstractListModel, CustomItemModel):
                 and self.settings_manager.colorize_disabled_reddit_objects
             ):
                 r, g, b = self.settings_manager.disabled_reddit_object_display_color
-                return QColor(r, g, b, 255)
-            if not ro.active and self.settings_manager.colorize_inactive_reddit_objects:
-                r, g, b = self.settings_manager.inactive_reddit_object_display_color
                 return QColor(r, g, b, 255)
             if ro.new and self.settings_manager.colorize_new_reddit_objects:
                 r, g, b = self.settings_manager.new_reddit_object_display_color

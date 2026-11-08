@@ -58,9 +58,8 @@ class RedditObjectCreator:
                     )
                 if validation_set.valid:
                     list_defaults["significant"] = True
-                    # [mine] fix(core): a newly tracked user isn't followed by the dedicated
-                    # account yet -- see active's definition in database/models.py
-                    list_defaults["active"] = False
+                    # a newly tracked user is not followed by the dedicated account yet
+                    list_defaults["followed"] = False
                     user = User(
                         name=validation_set.name,
                         date_created=validation_set.date_created,

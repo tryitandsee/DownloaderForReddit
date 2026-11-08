@@ -792,17 +792,17 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
             lambda: self.force_mark_checked(enable_download_ro_ids),
         )
 
-        # [mine] feat(gui): "Mark as Followed"/"Mark as Unfollowed" toggle -- active tracks whether
+        # [mine] feat(gui): "Mark as Followed"/"Mark as Unfollowed" toggle -- followed tracks whether
         # the dedicated downloader account follows this user; meaningless for subreddits, which
         # are never followed.
         follow_toggle = None
         if object_type == "USER":
             try:
-                followed = ros[0].active
+                followed = ros[0].followed
             except IndexError:
                 followed = False
             disable_follow_toggle_option = True
-            if all(x.active == followed for x in ros):
+            if all(x.followed == followed for x in ros):
                 follow_text = "Mark as Unfollowed" if followed else "Mark as Followed"
                 if len(ros) > 0:
                     disable_follow_toggle_option = False
@@ -811,7 +811,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
             # ids captured now, not inside the lambda -- ros can be detached by the time the menu
             # item is actually clicked (e.g. an ambient download's refresh_session() closing the
             # list model's session while the menu is open), and reading .id off a detached instance
-            # would raise the same way ro.set_inactive() used to
+            # would raise the same way ro.set_followed() would
             follow_ro_ids = [x.id for x in ros]
             follow_toggle = menu.addAction(
                 follow_text, lambda: self.toggle_followed(follow_ro_ids)
@@ -857,10 +857,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
                 ro = session.query(RedditObject).get(ro_id)
                 if ro is None:
                     continue
-                if ro.active:
-                    ro.set_inactive()
-                else:
-                    ro.set_active()
+                ro.set_followed(not ro.followed)
         self.user_list_model.refresh_session()
 
     def move_reddit_object_menu_item(
@@ -964,10 +961,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
                 ro = session.query(RedditObject).get(ro_id)
                 if ro is None:
                     continue
-                if followed:
-                    ro.set_active()
-                else:
-                    ro.set_inactive()
+                ro.set_followed(followed)
         self.user_list_model.refresh_session()
 
     def toggle_list_followed(self):
@@ -980,10 +974,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
                 ro = session.query(RedditObject).get(ro_id)
                 if ro is None:
                     continue
-                if ro.active:
-                    ro.set_inactive()
-                else:
-                    ro.set_active()
+                ro.set_followed(not ro.followed)
         self.user_list_model.refresh_session()
 
     def subreddit_list_combo_context_menu(self):
@@ -1217,7 +1208,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
             self.content_feed_panel.add_entry(message.payload)
 
     # [mine] feat(gui): GUI-thread write for BrowserRedditSource's follow-state detection --
-    # must not write active directly from the response-handler thread (see
+    # must not write followed directly from the response-handler thread (see
     # PLAN_follow_status_sync.md's "Known pitfall" section), hence routing through the Message
     # queue like content_found instead of writing straight to the DB from core.
     def handle_follow_state_changed(self, message):
@@ -1226,10 +1217,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
             ro = session.query(User).filter(User.name == payload.username).one_or_none()
             if ro is None:
                 return
-            if payload.followed:
-                ro.set_active()
-            else:
-                ro.set_inactive()
+            ro.set_followed(payload.followed)
         self.user_list_model.refresh_session()
 
     def handle_progress(self, message):

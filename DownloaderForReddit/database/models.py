@@ -335,15 +335,9 @@ class RedditObject(BaseModel):
     update_date_limit = Column(Boolean, default=True)
     download_enabled = Column(Boolean, default=True)
     significant = Column(Boolean, default=False)
-    # [mine] fix(core): repurposed -- tracks whether the dedicated downloader account follows this
-    # User; meaningless for Subreddit rows, left at the column default of True for them so they
-    # don't render as "inactive" in the GUI. Previously meant "exists on reddit" for both types;
-    # existing rows predating this change carry stale values under the old meaning until manually
-    # corrected (no migration -- reusing the field on purpose).
-    # A newly tracked User is explicitly set to False (not yet followed) at creation time --
-    # see RedditObjectCreator.create_user / RedditObjectListModel.sync_existing_ro_to_list.
-    active = Column(Boolean, default=True)
-    inactive_date = Column(DateTime, nullable=True)
+    # True when the dedicated downloader account follows this User. Meaningless for Subreddit
+    # rows, which are never followed. A new User starts False.
+    followed = Column(Boolean, default=False)
     post_download_naming_method = Column(String, default="%[title]")
     post_save_structure = Column(String, default="%[author_name]")
     custom_post_save_path = Column(String, nullable=True)
@@ -429,14 +423,6 @@ class RedditObject(BaseModel):
         return self.get_display_datetime(self.last_download)
 
     @property
-    def inactive_date_display(self):
-        return self.get_display_datetime(self.inactive_date)
-
-    @property
-    def inactive_date_export(self):
-        return self.get_display_datetime(self.inactive_date)
-
-    @property
     def run_comment_operations(self):
         return any(
             (
@@ -484,20 +470,10 @@ class RedditObject(BaseModel):
                 self.date_limit = None
             self.get_session().commit()
 
-    # [mine] add set_active() as counterpart to set_inactive() -- for User rows this now means
-    # "mark as followed"/"mark as unfollowed" (see active's definition above)
-    def set_active(self, commit=True):
-        self.active = True
-        self.inactive_date = None
+    def set_followed(self, followed, commit=True):
+        self.followed = followed
         if commit:
             self.get_session().commit()
-
-    def set_inactive(self, commit=True):
-        self.active = False
-        self.inactive_date = datetime.now()
-        if commit:
-            self.get_session().commit()
-        return True
 
     def set_date_last_download_utc(self, commit=True):
         self.date_last_download_utc = datetime.now(UTC).replace(tzinfo=None)

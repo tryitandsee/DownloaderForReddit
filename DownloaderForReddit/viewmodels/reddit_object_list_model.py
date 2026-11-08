@@ -388,11 +388,10 @@ class RedditObjectListModel(QAbstractTableModel):
             for key, value in self.list.get_default_dict().items():
                 setattr(reddit_object, key, value)
             reddit_object.significant = True
-            # [mine] fix(core): a user newly promoted from an incidental post-author row to
-            # actually tracked isn't followed by the dedicated account yet -- see active's
-            # definition in database/models.py
+            # a user newly promoted from an incidental post-author row to tracked is not
+            # followed by the dedicated account yet
             if reddit_object.object_type == "USER":
-                reddit_object.active = False
+                reddit_object.followed = False
             reddit_object.save()
 
     def add_validated_reddit_object(self, ro_id):
@@ -515,7 +514,7 @@ class RedditObjectListModel(QAbstractTableModel):
                     if (
                         self.columns[index.column()] == "name"
                         and reddit_object.object_type == "USER"
-                        and reddit_object.active
+                        and reddit_object.followed
                     ):
                         return followed_icon()
                     return None
@@ -526,14 +525,6 @@ class RedditObjectListModel(QAbstractTableModel):
                     ):
                         r, g, b = (
                             self.settings_manager.disabled_reddit_object_display_color
-                        )
-                        return QColor(r, g, b, 255)
-                    if (
-                        not self.reddit_objects[row].active
-                        and self.settings_manager.colorize_inactive_reddit_objects
-                    ):
-                        r, g, b = (
-                            self.settings_manager.inactive_reddit_object_display_color
                         )
                         return QColor(r, g, b, 255)
                     if (
