@@ -92,6 +92,7 @@ from ..utils import (
 from ..utils.anonymizer import get_anonymizer
 from ..utils.updater_checker import DO_NOT_NOTIFY_LEVEL
 from ..version import __version__
+from ..viewmodels.follow_badge import FollowBadgeDelegate
 from ..viewmodels.hyperlink_delegate import HyperlinkDelegate
 from ..viewmodels.output_view_model import OutputViewModel
 from ..viewmodels.reddit_object_list_model import RedditObjectListModel
@@ -421,6 +422,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
         ):
             header = view.horizontalHeader()
             header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+            view.setItemDelegateForColumn(0, FollowBadgeDelegate(view))
             for column in range(1, model.columnCount()):
                 header.setSectionResizeMode(
                     column, QHeaderView.ResizeMode.ResizeToContents

@@ -27,6 +27,7 @@ from ..database.models import (
 from ..messaging.message import Message
 from ..utils import general_utils, injector
 from ..utils.anonymizer import get_anonymizer
+from .follow_badge import followed_icon
 
 
 class RedditObjectListModel(QAbstractTableModel):
@@ -509,6 +510,15 @@ class RedditObjectListModel(QAbstractTableModel):
                     if field == "name":
                         return get_anonymizer().name(reddit_object)
                     return getattr(reddit_object, field)
+                if role == Qt.ItemDataRole.DecorationRole:
+                    reddit_object = self.reddit_objects[row]
+                    if (
+                        self.columns[index.column()] == "name"
+                        and reddit_object.object_type == "USER"
+                        and reddit_object.active
+                    ):
+                        return followed_icon()
+                    return None
                 if role == Qt.ItemDataRole.ForegroundRole:
                     if (
                         not self.reddit_objects[row].download_enabled

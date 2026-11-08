@@ -15,6 +15,7 @@ from PyQt6.QtGui import QColor, QIcon, QPixmap
 
 from ..core import const
 from ..utils import injector
+from .follow_badge import followed_icon
 
 
 class CustomItemModel:
@@ -140,6 +141,11 @@ class RedditObjectModel(QAbstractListModel, CustomItemModel):
     def data(self, index, role=None):
         if role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
             return self.items[index.row()].name
+        if role == Qt.ItemDataRole.DecorationRole:
+            ro = self.items[index.row()]
+            if ro.object_type == "USER" and ro.active:
+                return followed_icon()
+            return None
         if role == Qt.ItemDataRole.ForegroundRole:
             ro = self.items[index.row()]
             if (

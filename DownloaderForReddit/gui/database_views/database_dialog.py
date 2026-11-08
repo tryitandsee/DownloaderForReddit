@@ -41,6 +41,7 @@ from DownloaderForReddit.viewmodels.database_view_models import (
     PostTableModel,
     RedditObjectModel,
 )
+from DownloaderForReddit.viewmodels.follow_badge import FollowBadgeDelegate
 
 
 def hold_setup(method):
@@ -258,6 +259,9 @@ class DatabaseDialog(QWidget, Ui_DatabaseDialog):
 
         self.reddit_object_model = RedditObjectModel()
         self.reddit_object_list_view.setModel(self.reddit_object_model)
+        self.reddit_object_list_view.setItemDelegate(
+            FollowBadgeDelegate(self.reddit_object_list_view)
+        )
         self.reddit_object_model.update_count.connect(
             lambda x: self.update_count_label(x, "REDDIT_OBJECT")
         )
