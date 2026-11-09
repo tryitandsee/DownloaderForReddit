@@ -1,5 +1,6 @@
 import logging
 from datetime import UTC, datetime, timedelta
+from typing import ClassVar
 
 from PyQt6.QtCore import (
     QAbstractTableModel,
@@ -42,6 +43,7 @@ class RedditObjectListModel(QAbstractTableModel):
         "date_added",
         "last_download",
         "date_last_download_utc",
+        "activity",
         "expected_new",
     )
     column_headers = (
@@ -49,8 +51,13 @@ class RedditObjectListModel(QAbstractTableModel):
         "Date Added",
         "Last Download",
         "Last Checked",
+        "Activity",
         "Expected",
     )
+    column_tooltips: ClassVar[dict[str, str]] = {
+        "activity": "Recent post count",
+        "expected_new": "Estimated new posts since the last download",
+    }
 
     velocity_window_days = 30
     velocity_window_lag_days = 7
@@ -79,6 +86,7 @@ class RedditObjectListModel(QAbstractTableModel):
         self.search_term = ""
         self.last_download_cache = {}
         self.expected_new_cache = {}
+        self.activity_cache = {}
 
     @property
     def name(self):
@@ -206,6 +214,7 @@ class RedditObjectListModel(QAbstractTableModel):
         reshuffle rows mid-browse. Scores update on list load and on the Refresh button only.
         """
         self.expected_new_cache = {}
+        self.activity_cache = {}
         try:
             # Deliberately the whole list rather than self.reddit_objects, which is narrowed by
             # any active search. Unlike last_download_cache, this one is not rebuilt by
@@ -245,6 +254,7 @@ class RedditObjectListModel(QAbstractTableModel):
         post_data = {ro_id: (count, extraction) for ro_id, count, extraction in rows}
         for reddit_object in reddit_objects:
             count, last_extraction = post_data.get(reddit_object.id, (0, None))
+            self.activity_cache[reddit_object.id] = (count or 0) + 1
             # date_last_download_utc is naive UTC while extraction_date is naive local, so each is
             # measured against its own clock and only the resulting durations are compared.
             deltas = []
@@ -281,6 +291,8 @@ class RedditObjectListModel(QAbstractTableModel):
             )
         elif field == "expected_new":
             key = lambda ro: self.expected_new_cache.get(ro.id, 0.0)
+        elif field == "activity":
+            key = lambda ro: self.activity_cache.get(ro.id, 0)
         else:
             key = lambda ro: (getattr(ro, field) is not None, getattr(ro, field))
         self.reddit_objects.sort(key=key, reverse=self.sort_desc)
@@ -459,6 +471,11 @@ class RedditObjectListModel(QAbstractTableModel):
             and role == Qt.ItemDataRole.DisplayRole
         ):
             return self.column_headers[section]
+        if (
+            orientation == Qt.Orientation.Horizontal
+            and role == Qt.ItemDataRole.ToolTipRole
+        ):
+            return self.column_tooltips.get(self.columns[section])
         return None
 
     def send_count_change(self):
@@ -508,6 +525,8 @@ class RedditObjectListModel(QAbstractTableModel):
                         return (
                             f"{self.expected_new_cache.get(reddit_object.id, 0.0):,.1f}"
                         )
+                    if field == "activity":
+                        return f"{self.activity_cache.get(reddit_object.id, 0)}"
                     if field == "date_added":
                         return self._format_datetime_cell(
                             reddit_object.date_added, reddit_object, utc=False
