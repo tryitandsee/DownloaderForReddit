@@ -454,6 +454,7 @@ class BrowserRedditSource:
         ) = None
         self._all_already_known: Callable[[list[SubmissionData]], bool] | None = None
         self._on_posts_collected: Callable[[list[SubmissionData]], None] | None = None
+        self._on_scan_capped: Callable[[], None] | None = None
         # Guards every page.goto: a scan submits its scrolls one at a time, so another
         # navigation could otherwise goto the shared page out from under it. Acquired before
         # touching the executor, so a contended wait blocks the caller, not the worker.
@@ -518,6 +519,11 @@ class BrowserRedditSource:
         Reddit rendered nothing further, not that every rendered post has a Post row yet (race
         with __dfrPostsFound), so the callback must check DB coverage itself."""
         self._on_profile_exhausted = callback
+
+    def set_on_scan_capped(self, callback: Callable[[], None]):
+        """Registered by the GUI. Called when a scan stops at MAX_SCROLL_ITERATIONS, before
+        ambient suppression ends, so the next manual scroll on that listing starts a new scan."""
+        self._on_scan_capped = callback
 
     def is_rate_limited(self) -> bool:
         return self._rate_limited.is_set()
@@ -1079,6 +1085,8 @@ class BrowserRedditSource:
                 )
                 return list(collected.values()), True
         Message.send_scroll_status(f"{label}: hit scroll safety cap, giving up")
+        if self._on_scan_capped is not None:
+            self._on_scan_capped()
         return list(collected.values()), False
 
     @staticmethod

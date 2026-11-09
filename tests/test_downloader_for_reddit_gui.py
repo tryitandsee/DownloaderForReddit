@@ -256,3 +256,29 @@ def test_handle_profile_exhausted_across_a_sequence_of_marker_reports(steps):
         with db.get_scoped_session() as session:
             user = session.query(User).filter(User.name == "example_user").first()
             assert (user.date_last_download_utc is not None) == expect_confirmed
+
+
+class RecordingSignal:
+    def __init__(self):
+        self.emitted = []
+
+    def emit(self, *args):
+        self.emitted.append(args)
+
+
+def test_manual_scroll_after_a_capped_scan_triggers_a_new_scan():
+    db = DatabaseHandler(in_memory=True)
+    with db.get_scoped_update_session() as session:
+        session.add(User(name="example_user", significant=True))
+    fake_self = make_fake_gui(db)
+    navigation = RecordingSignal()
+    fake_self.scroll_eligible_navigation = navigation
+    fake_self._last_scroll_trigger_url = None
+    url = "https://www.reddit.com/user/example_user/submitted/?sort=new"
+
+    DownloaderForRedditGUI._trigger_scan_if_tracked_listing(fake_self, url)
+    DownloaderForRedditGUI._trigger_scan_if_tracked_listing(fake_self, url)
+    DownloaderForRedditGUI.handle_scan_capped(fake_self)
+    DownloaderForRedditGUI._trigger_scan_if_tracked_listing(fake_self, url)
+
+    assert len(navigation.emitted) == 2
