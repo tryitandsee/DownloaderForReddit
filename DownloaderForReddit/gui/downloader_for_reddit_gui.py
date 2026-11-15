@@ -170,8 +170,7 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
         # pushNewPosts, reddit_source.py's _INJECTED_SCRIPT), so scrolling a listing manually
         # would otherwise queue a fresh full download of the same object on every batch. Only
         # triggers once per distinct url, the same way _dispatch_feed_exhausted's own
-        # exhaustedUrl guards its report to once per url. Cleared when a scan hits its scroll
-        # cap, so a manual scroll past that point starts the next scan.
+        # exhaustedUrl guards its report to once per url.
         self._last_scroll_trigger_url = None
         self.tray_icon_image = QIcon(
             QPixmap("Resources/Images/RedditDownloaderIcon.png").scaled(48, 48)
@@ -555,7 +554,6 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
         injector.get_reddit_source().set_on_profile_exhausted(
             self.handle_profile_exhausted
         )
-        injector.get_reddit_source().set_on_scan_capped(self.handle_scan_capped)
 
         self.log_startup()
 
@@ -1705,9 +1703,6 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
             if reddit_object is not None:
                 self._last_scroll_trigger_url = url
                 self.scroll_eligible_navigation.emit(reddit_object.id)
-
-    def handle_scan_capped(self):
-        self._last_scroll_trigger_url = None
 
     def _match_and_queue_ambient_posts(self, posts, page_owner):
         authors = {post.author.lower() for post in posts}

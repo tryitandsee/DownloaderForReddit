@@ -85,6 +85,15 @@ _SUBREDDIT_NEW_LISTING_URL_RE = re.compile(r"^https://www\.reddit\.com/r/([^/?]+
 # Empty scrolls before a listing with no end-of-listing marker is treated as finished.
 _MAX_CONSECUTIVE_EMPTY_SCROLLS = 2
 
+
+def _none_known(posts: list[SubmissionData]) -> bool:
+    return False
+
+
+def _ignore_posts(posts: list[SubmissionData]) -> None:
+    pass
+
+
 logger = logging.getLogger(f"DownloaderForReddit.{__name__}")
 
 # Injected via add_init_script(), so it runs on every page in the persistent context, including
@@ -219,7 +228,7 @@ class RedditSource(Protocol):
     def validate_subreddit(self, name: str) -> ValidationResult: ...
 
     # `since` stops the scroll at the first post already covered by a prior confirmed scan. The
-    # returned bool is whether coverage was confirmed (False only if the safety cap was hit).
+    # returned bool is whether coverage was confirmed (False only if the page left the listing).
     def iter_user_submissions(
         self, name: str, since: datetime | None = None
     ) -> tuple[list[SubmissionData], bool]: ...
@@ -452,9 +461,8 @@ class BrowserRedditSource:
         self._on_posts_found: (
             Callable[[list[SubmissionData], str | None, str], None] | None
         ) = None
-        self._all_already_known: Callable[[list[SubmissionData]], bool] | None = None
-        self._on_posts_collected: Callable[[list[SubmissionData]], None] | None = None
-        self._on_scan_capped: Callable[[], None] | None = None
+        self._all_already_known: Callable[[list[SubmissionData]], bool] = _none_known
+        self._on_posts_collected: Callable[[list[SubmissionData]], None] = _ignore_posts
         # Guards every page.goto: a scan submits its scrolls one at a time, so another
         # navigation could otherwise goto the shared page out from under it. Acquired before
         # touching the executor, so a contended wait blocks the caller, not the worker.
@@ -500,12 +508,12 @@ class BrowserRedditSource:
         lifetime like set_scroll_pacer -- it closes over the reddit_object being downloaded.
         _scroll_and_collect calls it with each batch as the scroll progresses, so posts get
         queued immediately instead of after the whole scroll."""
-        self._on_posts_collected = callback
+        self._on_posts_collected = callback or _ignore_posts
 
     def set_all_known_checker(
         self, callback: Callable[[list[SubmissionData]], bool] | None
     ):
-        self._all_already_known = callback
+        self._all_already_known = callback or _none_known
 
     def set_on_profile_exhausted(
         self, callback: Callable[[str, list[SubmissionData]], None]
@@ -519,11 +527,6 @@ class BrowserRedditSource:
         Reddit rendered nothing further, not that every rendered post has a Post row yet (race
         with __dfrPostsFound), so the callback must check DB coverage itself."""
         self._on_profile_exhausted = callback
-
-    def set_on_scan_capped(self, callback: Callable[[], None]):
-        """Registered by the GUI. Called when a scan stops at MAX_SCROLL_ITERATIONS, before
-        ambient suppression ends, so the next manual scroll on that listing starts a new scan."""
-        self._on_scan_capped = callback
 
     def is_rate_limited(self) -> bool:
         return self._rate_limited.is_set()
@@ -955,7 +958,7 @@ class BrowserRedditSource:
         collecting posts until Reddit stops loading more or a post at or before `since` is
         reached. `since` is naive UTC (RedditObject.date_last_download_utc) and posts' `created`
         is aware, so it's normalized first. Returns the deduped posts and whether coverage was
-        confirmed -- False only if the iteration safety cap was hit, i.e. the scan gave up.
+        confirmed -- False only if the page navigated off the listing mid-scan.
 
         The listing's own end-of-listing marker is the one positive proof nothing more will
         load, and short-circuits without a scroll for a one-page history. An empty batch is the
@@ -1013,25 +1016,27 @@ class BrowserRedditSource:
         collected: dict[str, SubmissionData] = {
             post.reddit_id: post for post in initial_posts
         }
-        if collected and self._on_posts_collected is not None:
+
+        def done(confirmed: bool) -> tuple[list[SubmissionData], bool]:
+            return list(collected.values()), confirmed
+
+        if collected:
             self._on_posts_collected(list(collected.values()))
         if ended:
             Message.send_scroll_status(
                 f"{label}: end-of-listing marker present, no scroll needed"
             )
-            return list(collected.values()), True
+            return done(True)
         if reached_checkpoint(list(collected.values())):
             Message.send_scroll_status(f"{label}: already caught up, no scroll needed")
-            return list(collected.values()), True
-        if (
-            collected
-            and self._all_already_known is not None
-            and self._all_already_known(list(collected.values()))
-        ):
+            return done(True)
+        if collected and self._all_already_known(list(collected.values())):
             Message.send_scroll_status(f"{label}: already caught up, no scroll needed")
-            return list(collected.values()), True
+            return done(True)
         empty_scrolls = 0
-        for idx in range(const.MAX_SCROLL_ITERATIONS):
+        scroll_count = 0
+        while True:
+            scroll_count += 1
             try:
                 self._check_should_continue()
                 if self._scroll_pacer is not None:
@@ -1041,36 +1046,30 @@ class BrowserRedditSource:
             except (RateLimitedError, StopRequestedError) as e:
                 Message.send_scroll_status(f"{label}: scroll stopped -- {e}")
                 raise
-            Message.send_scroll_status(
-                f"{label}: scrolling ({idx + 1}/{const.MAX_SCROLL_ITERATIONS})..."
-            )
+            Message.send_scroll_status(f"{label}: scrolling ({scroll_count})...")
             batch, ended, url = self._run(scroll_and_read)
             if navigated_away(url):
-                return list(collected.values()), False
+                return done(False)
             new_posts = [post for post in batch if post.reddit_id not in collected]
             for post in new_posts:
                 collected[post.reddit_id] = post
-            if new_posts and self._on_posts_collected is not None:
+            if new_posts:
                 self._on_posts_collected(new_posts)
             if ended:
                 Message.send_scroll_status(
                     f"{label}: reached end-of-listing marker, stopping"
                 )
-                return list(collected.values()), True
-            if (
-                new_posts
-                and self._all_already_known is not None
-                and self._all_already_known(new_posts)
-            ):
+                return done(True)
+            if new_posts and self._all_already_known(new_posts):
                 Message.send_scroll_status(
                     f"{label}: this batch is all already-downloaded posts, stopping"
                 )
-                return list(collected.values()), True
+                return done(True)
             if reached_checkpoint(new_posts):
                 Message.send_scroll_status(
                     f"{label}: reached previously-downloaded posts, stopping"
                 )
-                return list(collected.values()), True
+                return done(True)
             if new_posts:
                 empty_scrolls = 0
                 continue
@@ -1083,11 +1082,7 @@ class BrowserRedditSource:
                 Message.send_scroll_status(
                     f"{label}: no new posts after {empty_scrolls} scrolls, stopping"
                 )
-                return list(collected.values()), True
-        Message.send_scroll_status(f"{label}: hit scroll safety cap, giving up")
-        if self._on_scan_capped is not None:
-            self._on_scan_capped()
-        return list(collected.values()), False
+                return done(True)
 
     @staticmethod
     def _same_listing(page: Page, url: str) -> bool:

@@ -4,7 +4,6 @@ from threading import Event, Timer
 import pytest
 from playwright.sync_api import Error as PlaywrightError
 
-from DownloaderForReddit.core import const
 from DownloaderForReddit.core.reddit_source import (
     _END_OF_LISTING_EXPR,
     _EXTRACT_POSTS_EXPR,
@@ -285,34 +284,6 @@ def test_scroll_and_collect_keeps_scrolling_past_an_out_of_order_old_post():
     assert (len(posts), confirmed, page.scrolls) == (2, True, 1)
 
 
-def test_scroll_and_collect_reports_unconfirmed_and_signals_when_the_scroll_cap_is_hit():
-    page = FakePage(
-        [[raw_post(f"t3_{n}")] for n in range(const.MAX_SCROLL_ITERATIONS + 2)]
-    )
-    source = BrowserRedditSource()
-    capped = []
-    source.set_on_scan_capped(lambda: capped.append(True))
-
-    posts, confirmed = source._scroll_and_collect(page, since=None)
-
-    assert (len(posts), confirmed, capped) == (
-        const.MAX_SCROLL_ITERATIONS + 1,
-        False,
-        [True],
-    )
-
-
-def test_scroll_and_collect_does_not_signal_the_cap_when_the_listing_ends():
-    page = FakePage([[raw_post("t3_1ug7l94")]])
-    source = BrowserRedditSource()
-    capped = []
-    source.set_on_scan_capped(lambda: capped.append(True))
-
-    source._scroll_and_collect(page, since=None)
-
-    assert capped == []
-
-
 def test_scroll_and_collect_paces_every_scroll_when_a_pacer_is_registered():
     page = FakePage(
         [[raw_post("t3_1ug7l94")], [raw_post("t3_1ug7l94"), raw_post("t3_1ug7iba")]],
@@ -343,9 +314,7 @@ def test_scroll_and_collect_raises_immediately_when_stop_is_requested():
     previously had no effect until whatever navigation was already in flight finished on its own.
     set_stop_event gives BrowserRedditSource direct, thread-safe access to the same Event the GUI
     sets, checked at the top of every scroll via _check_should_continue."""
-    page = FakePage(
-        [[raw_post(f"t3_{n}")] for n in range(const.MAX_SCROLL_ITERATIONS + 2)]
-    )
+    page = FakePage([[raw_post(f"t3_{n}")] for n in range(3)])
     source = BrowserRedditSource()
     stop_requested = Event()
     source.set_stop_event(stop_requested)

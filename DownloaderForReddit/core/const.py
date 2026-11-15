@@ -44,7 +44,6 @@ RATE_LIMIT_DOC_URL = "https://github.com/MalloyDelacroix/DownloaderForReddit/wik
 BULK_DOWNLOAD_LIMIT = 30
 # skip an object whose date_last_download_utc is within this window
 BULK_DOWNLOAD_COOLDOWN_HOURS = 6
-MAX_SCROLL_ITERATIONS = 40
 
 # Pacing waits get a "_SLOW" counterpart used when settings_manager.slow_mode is on.
 PUMP_INTERVAL_MS = 500  # ambient pump loop for Playright responsiveness
