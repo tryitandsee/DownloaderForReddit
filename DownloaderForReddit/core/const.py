@@ -40,8 +40,6 @@ SUPPORTED_SITES_FILE = os.path.join(RESOURCES, "supported_video_sites.txt")
 TIMEOUT_INCREMENT = 0.25
 RATE_LIMIT_DOC_URL = "https://github.com/MalloyDelacroix/DownloaderForReddit/wiki/The-Ongoing-Impact-of-Reddits-API-Rate-Limits"
 
-# objects actually downloaded per bulk run, excluding cooldown skips
-BULK_DOWNLOAD_LIMIT = 30
 # skip an object whose date_last_download_utc is within this window
 BULK_DOWNLOAD_COOLDOWN_HOURS = 6
 

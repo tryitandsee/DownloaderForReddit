@@ -539,10 +539,11 @@ class DownloadRunner(QObject):
     def run_paced_bulk_download(self, model_class, id_list, get_submissions):
         """
         Bulk "download N users/subreddits" -- visits each object one at a time, in the order
-        given (the object list table's current sort), capped at BULK_DOWNLOAD_LIMIT actually-
-        downloaded objects and skipping (without counting toward that cap) any object whose
-        date_last_download_utc checkpoint is inside BULK_DOWNLOAD_COOLDOWN_HOURS. See _pace for
-        the pacing between objects (also reused between scrolls within one object's listing).
+        given (the object list table's current sort), capped at the bulk_download_limit setting's
+        number of actually-downloaded objects and skipping (without counting toward that cap) any
+        object whose date_last_download_utc checkpoint is inside BULK_DOWNLOAD_COOLDOWN_HOURS. See
+        _pace for the pacing between objects (also reused between scrolls within one object's
+        listing).
         """
         cooldown = timedelta(hours=const.BULK_DOWNLOAD_COOLDOWN_HOURS)
         now = datetime.now(UTC).replace(tzinfo=None)
@@ -558,12 +559,13 @@ class DownloadRunner(QObject):
             return last is None or now - last >= cooldown
 
         total = min(
-            sum(1 for _, obj in objs if eligible(obj)), const.BULK_DOWNLOAD_LIMIT
+            sum(1 for _, obj in objs if eligible(obj)),
+            self.settings_manager.bulk_download_limit,
         )
 
         downloaded = 0
         # Suppressed for this whole loop, not just each navigation -- an automated run over up to
-        # BULK_DOWNLOAD_LIMIT objects, paced BULK_DOWNLOAD_PACE_MS apart, shouldn't keep
+        # bulk_download_limit objects, paced BULK_DOWNLOAD_PACE_MS apart, shouldn't keep
         # yanking the tab back into the foreground while the person is doing something else, the
         # same focus-stealing ambient mode otherwise exists to avoid. A deliberate single-object
         # download (add_to_download, or a manual navigation onto a tracked listing) still does.

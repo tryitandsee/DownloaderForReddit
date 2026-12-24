@@ -22,7 +22,9 @@ def make_runner():
     settings_manager.slow_mode to pick a pace interval."""
     runner = DownloadRunner.__new__(DownloadRunner)
     runner.stop_requested = Event()
-    runner.settings_manager = type("FakeSettingsManager", (), {"slow_mode": False})()
+    runner.settings_manager = type(
+        "FakeSettingsManager", (), {"slow_mode": False, "bulk_download_limit": 30}
+    )()
     return runner
 
 
@@ -104,11 +106,11 @@ def test_run_paced_bulk_download_skips_object_within_cooldown_without_counting_t
     monkeypatch,
 ):
     monkeypatch.setattr(download_runner_module, "datetime", _FixedDatetime)
-    monkeypatch.setattr(download_runner_module.const, "BULK_DOWNLOAD_LIMIT", 1)
     infos = []
     monkeypatch.setattr(Message, "send_info", lambda message: infos.append(message))
 
     runner = make_bulk_download_runner()
+    runner.settings_manager.bulk_download_limit = 1
     recently_downloaded = FakeObject(
         1, "alice", date_last_download_utc=NOW - timedelta(hours=1)
     )
@@ -126,10 +128,9 @@ def test_run_paced_bulk_download_skips_object_within_cooldown_without_counting_t
     assert "too recently" in infos[0]
 
 
-def test_run_paced_bulk_download_stops_once_cap_reached(monkeypatch):
-    monkeypatch.setattr(download_runner_module.const, "BULK_DOWNLOAD_LIMIT", 2)
-
+def test_run_paced_bulk_download_stops_once_cap_reached():
     runner = make_bulk_download_runner()
+    runner.settings_manager.bulk_download_limit = 2
     objects = [FakeObject(i, f"user{i}") for i in range(1, 5)]
     runner.db = FakeDB(FakeSession(objects))
     calls = []

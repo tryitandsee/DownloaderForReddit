@@ -33,6 +33,7 @@ from PyQt6.QtGui import QAction, QCursor, QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QApplication,
+    QCheckBox,
     QHBoxLayout,
     QHeaderView,
     QInputDialog,
@@ -42,13 +43,15 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QSizePolicy,
+    QSpinBox,
+    QStackedWidget,
     QSystemTrayIcon,
     QToolButton,
     QWidget,
 )
 from sqlalchemy import func, or_
 
-from ..core import const
 from ..core.cli import CLI
 from ..core.errors import PERMANENT_ERRORS
 from ..core.reddit_source import classify_listing_url, to_naive_utc
@@ -313,13 +316,6 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
         self._single_post_action = QAction("Download Posts...", self)
         self._single_post_action.triggered.connect(self.open_single_post_dialog)
         self.menuDownload.addAction(self._single_post_action)
-        # [mine] feat(gui): "Slow Mode" menu item
-        self.menuDownload.addSeparator()
-        self._slow_mode_action = QAction("Slow Mode", self)
-        self._slow_mode_action.setCheckable(True)
-        self._slow_mode_action.setChecked(self.settings_manager.slow_mode)
-        self._slow_mode_action.toggled.connect(self.toggle_slow_mode)
-        self.menuDownload.addAction(self._slow_mode_action)
         # endregion
 
         # region View Menu
@@ -450,7 +446,33 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
             lambda text: self.subreddit_list_model.search_list(text)
         )
 
-        self.download_button.setText(f"Download ({const.BULK_DOWNLOAD_LIMIT})")
+        self.download_button.setText("Download")
+        self._limit_spin_box = QSpinBox()
+        self._limit_spin_box.setRange(1, 999)
+        self._limit_spin_box.setValue(self.settings_manager.bulk_download_limit)
+        self._limit_spin_box.setToolTip("Maximum users/subreddits per download")
+        self._limit_spin_box.valueChanged.connect(self.set_bulk_download_limit)
+        self.soft_stop_download_button.setText("Stop")
+        self.terminate_download_button.setText("Terminate")
+        # Each stack swaps idle/running widgets in place, so the row never shifts
+        self._download_stack = QStackedWidget()
+        self._download_stack.addWidget(self.download_button)
+        self._download_stack.addWidget(self.soft_stop_download_button)
+        self._download_stack.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        self.download_button_layout.addWidget(self._download_stack)
+        self._limit_stack = QStackedWidget()
+        self._limit_stack.addWidget(self._limit_spin_box)
+        self._limit_stack.addWidget(self.terminate_download_button)
+        self._limit_stack.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
+        )
+        self.download_button_layout.addWidget(self._limit_stack)
+        self._slow_mode_check_box = QCheckBox("Slow Mode")
+        self._slow_mode_check_box.setChecked(self.settings_manager.slow_mode)
+        self._slow_mode_check_box.toggled.connect(self.toggle_slow_mode)
+        self.download_button_layout.addWidget(self._slow_mode_check_box)
         self.download_button.clicked.connect(self.run_full_download)
         self.soft_stop_download_button.clicked.connect(lambda: self.request_stop(False))
         self.terminate_download_button.clicked.connect(lambda: self.request_stop(True))
@@ -1177,6 +1199,9 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
 
     def toggle_relative_time_display(self, enabled):
         self.settings_manager.relative_time_display = enabled
+
+    def set_bulk_download_limit(self, limit):
+        self.settings_manager.bulk_download_limit = limit
 
     def toggle_slow_mode(self, enabled):
         self.settings_manager.slow_mode = enabled
@@ -1937,9 +1962,8 @@ class DownloaderForRedditGUI(QMainWindow, Ui_MainWindow):
 
     def shift_download_buttons(self):
         self.soft_stop_download_button.setText(self.soft_stop_button_text)
-        self.download_button.setVisible(not self.running)
-        self.soft_stop_download_button.setVisible(self.running)
-        self.terminate_download_button.setVisible(self.running)
+        self._download_stack.setCurrentIndex(int(self.running))
+        self._limit_stack.setCurrentIndex(int(self.running))
 
     def setup_run_timer(self):
         """
